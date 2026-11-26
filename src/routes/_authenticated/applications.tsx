@@ -306,7 +306,7 @@ export default function ApplicationsCentre() {
               <span
                 className={`ml-1.5 inline-flex items-center justify-center rounded-full text-[10px] font-bold px-1.5 py-0.5 min-w-[18px] ${
                   t.key === "new" && counts.new > 0
-                    ? "bg-teal text-white"
+                    ? "bg-teal text-teal-foreground"
                     : "bg-muted text-muted-foreground"
                 }`}
               >
@@ -358,7 +358,7 @@ export default function ApplicationsCentre() {
                         {app.first_name} {app.last_name}
                       </span>
                       {isNew && (
-                        <Badge className="bg-teal text-white text-[10px] px-1.5 py-0 font-bold uppercase tracking-wider">
+                        <Badge className="bg-teal text-teal-foreground text-[10px] px-1.5 py-0 font-bold uppercase tracking-wider">
                           NEW
                         </Badge>
                       )}

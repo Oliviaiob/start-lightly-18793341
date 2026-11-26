@@ -447,7 +447,7 @@ function AppCandidateCard({ candidate, shifts, onCandidateClick, availSubmitted,
     <div className="bg-card rounded-xl border border-border/50 px-4 py-3 flex flex-col gap-2">
       <div className="flex items-center gap-3">
         <div className="h-8 w-8 rounded-full bg-teal flex items-center justify-center flex-shrink-0">
-          <span className="text-[10px] font-bold text-white">{candidate.initials}</span>
+          <span className="text-[10px] font-bold text-teal-foreground">{candidate.initials}</span>
         </div>
         <div className="min-w-0 flex-1">
           <button onClick={() => onCandidateClick(candidate.candidate_id)}
@@ -570,7 +570,7 @@ function ManualCandidateCard({ candidate, shifts, onCandidateClick, availSubmitt
           <span className="text-[11px] text-muted-foreground italic">Notification sent</span>
         ) : (
           <button onClick={handleInvite} disabled={inviting}
-            className="h-6 px-3 rounded-full text-[11px] font-medium bg-teal text-white hover:opacity-90 disabled:opacity-50 transition-colors inline-flex items-center gap-1">
+            className="h-6 px-3 rounded-full text-[11px] font-medium bg-teal text-teal-foreground hover:opacity-90 disabled:opacity-50 transition-colors inline-flex items-center gap-1">
             <Bell className="h-2.5 w-2.5" />
             {inviting ? "Sending…" : "Send Invite"}
           </button>
@@ -900,7 +900,7 @@ function AddDateModal({ bookingId, defaultQual, open, onClose, onCreated }: {
                 <div className="flex gap-1.5 flex-wrap">
                   {DOW.map(d => (
                     <button key={d.key} onClick={() => toggleDay(d.key)}
-                      className={`h-7 w-10 rounded-md text-xs font-medium border transition-colors ${selectedDays.includes(d.key) ? "bg-teal text-white border-teal" : "border-gray-200 text-gray-500 bg-white hover:bg-gray-50"}`}>
+                      className={`h-7 w-10 rounded-md text-xs font-medium border transition-colors ${selectedDays.includes(d.key) ? "bg-teal text-teal-foreground border-teal" : "border-gray-200 text-gray-500 bg-white hover:bg-gray-50"}`}>
                       {d.label}
                     </button>
                   ))}
@@ -1200,7 +1200,7 @@ function SmartMatchModal({ booking, shifts, existingIds, invitedIds, open, onClo
                     </span>
                   ) : (
                     <button onClick={() => sendInvite(c.id)} disabled={isInviting}
-                      className="h-7 px-3 rounded-full text-[11px] font-medium bg-teal text-white hover:opacity-90 disabled:opacity-50 transition-colors inline-flex items-center gap-1 whitespace-nowrap">
+                      className="h-7 px-3 rounded-full text-[11px] font-medium bg-teal text-teal-foreground hover:opacity-90 disabled:opacity-50 transition-colors inline-flex items-center gap-1 whitespace-nowrap">
                       {isInviting ? "Sending…" : <><Bell className="h-2.5 w-2.5" />Invite</>}
                     </button>
                   )}

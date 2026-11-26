@@ -193,8 +193,8 @@ function InboxPage() {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-1 bg-muted rounded-lg p-0.5">
               <div className="flex items-center gap-0.5 bg-muted/60 rounded-full p-0.5">
-                <button onClick={() => setInboxFilter("mine")} className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${inboxFilter === "mine" ? "bg-teal text-white shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Mine</button>
-                <button onClick={() => setInboxFilter("all")} className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${inboxFilter === "all" ? "bg-teal text-white shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>All</button>
+                <button onClick={() => setInboxFilter("mine")} className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${inboxFilter === "mine" ? "bg-teal text-teal-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Mine</button>
+                <button onClick={() => setInboxFilter("all")} className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${inboxFilter === "all" ? "bg-teal text-teal-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>All</button>
               </div>
             </div>
             <button
@@ -354,7 +354,7 @@ function InboxPage() {
                 className="flex-1 resize-none bg-transparent text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none leading-relaxed max-h-28 overflow-y-auto"
                 onInput={e => { const t = e.target as HTMLTextAreaElement; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 112) + "px"; }} />
               <button onClick={sendMsg} disabled={!input.trim() || sending}
-                className="h-8 w-8 rounded-full bg-teal grid place-items-center hover:opacity-90 disabled:opacity-40 transition-opacity shrink-0 text-white">
+                className="h-8 w-8 rounded-full bg-teal grid place-items-center hover:opacity-90 disabled:opacity-40 transition-opacity shrink-0 text-teal-foreground">
                 <Send className="h-3.5 w-3.5" />
               </button>
             </div>

@@ -139,7 +139,7 @@ const QUAL_ORDER = ["unqualified", "level_2", "level_3", "room_leader", "deputy_
 const STAGE_COLORS: Record<string, string> = {
   matched:             "#A8E6CF",
   shortlisted:         "#5DCAA5",
-  cv_submitted:        "#E8653A",
+  cv_submitted:        "#B8A9E3",
   interview_arranged:  "#1D9E75",
   interviewed:         "#FAD07A",
   offer_made:          "#F59E0B",
@@ -1211,7 +1211,7 @@ function Page() {
             <div className="flex gap-3 overflow-x-auto pb-2">
               {grouped.early.map((s) => (
                 <StageColumn key={s.key} stage={s.key} label={s.label}
-                  color={STAGE_COLORS[s.key] ?? "#E8653A"}
+                  color={STAGE_COLORS[s.key] ?? "#B8A9E3"}
                   entries={pipeline.filter((e) => e.stage === s.key)}
                   onCandidateClick={(cId) => setDrawerCandidateId(cId)}
                   onMoveStage={moveStage} />
@@ -1225,7 +1225,7 @@ function Page() {
             <div className="flex gap-3 overflow-x-auto pb-2">
               {grouped.later.map((s) => (
                 <StageColumn key={s.key} stage={s.key} label={s.label}
-                  color={STAGE_COLORS[s.key] ?? "#E8653A"}
+                  color={STAGE_COLORS[s.key] ?? "#B8A9E3"}
                   entries={pipeline.filter((e) => e.stage === s.key)}
                   onCandidateClick={(cId) => setDrawerCandidateId(cId)}
                   onMoveStage={moveStage} />

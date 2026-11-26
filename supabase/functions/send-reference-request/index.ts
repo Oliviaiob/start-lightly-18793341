@@ -45,7 +45,7 @@ serve(async (req) => {
   <div style="max-width:580px; margin:0 auto; background:#fff; border-radius:12px; overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,0.08);">
     <div style="background:#111D2E; padding:28px 32px;">
       <img src="https://burro-crm.lovable.app/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png" alt="Burro Staffing" style="height:64px;object-fit:contain" />
-      <p style="margin:4px 0 0; color:#E8653A; font-size:13px;">Compliance &amp; Reference Team</p>
+      <p style="margin:4px 0 0; color:#B8A9E3; font-size:13px;">Compliance &amp; Reference Team</p>
     </div>
     <div style="padding:32px;">
       <h2 style="color:#111D2E; font-size:18px; margin:0 0 16px;">Reference Request — ${refTypeLabel}</h2>
@@ -59,7 +59,7 @@ serve(async (req) => {
       </p>
       <div style="text-align:center; margin:28px 0;">
         <a href="${formUrl}"
-           style="display:inline-block; background:#E8653A; color:#111D2E; text-decoration:none;
+           style="display:inline-block; background:#B8A9E3; color:#111D2E; text-decoration:none;
                   font-weight:700; font-size:15px; padding:14px 32px; border-radius:8px;">
           Complete Reference Form →
         </a>
@@ -69,7 +69,7 @@ serve(async (req) => {
       </p>
       ${ref.short_code ? `
       <div style="margin:24px 0; padding:16px; background:#f8fafc; border:1px solid #E8E6EF; border-radius:8px; text-align:center;">
-        <p style="margin:0 0 6px; color:#6B6880; font-size:12px;">Alternatively, visit <a href="${codeEntryUrl}" style="color:#E8653A;">${codeEntryUrl}</a> and enter your reference code:</p>
+        <p style="margin:0 0 6px; color:#6B6880; font-size:12px;">Alternatively, visit <a href="${codeEntryUrl}" style="color:#4A1B6D;">${codeEntryUrl}</a> and enter your reference code:</p>
         <p style="margin:0; font-family:monospace; font-size:26px; font-weight:700; letter-spacing:6px; color:#111D2E;">${ref.short_code}</p>
       </div>` : ""}
       <hr style="border:none; border-top:1px solid #E8E6EF; margin:24px 0;">

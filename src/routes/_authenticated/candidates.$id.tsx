@@ -1852,7 +1852,7 @@ function GenerateWorkerProfileModal({
   .hdr{background:#111D2E;padding:36px 50px 28px}
   .logo{display:flex;align-items:center;gap:6px;margin-bottom:18px}
   .logo-t{color:#fff;font-size:26px;font-weight:700}
-  .logo-s{color:#E8653A;font-size:20px}
+  .logo-s{color:#B8A9E3;font-size:20px}
   .doc-title{color:#fff;font-size:17px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
   .body{padding:36px 50px}
   .info-row{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid #E8E6EF}
@@ -2090,7 +2090,7 @@ function GenerateCVModal({ open, onClose, candidate }: {
             <strong style="font-size:14px">${e.role}</strong>
             <span style="color:#888;font-size:13px">${e.dateTo || "Present"}</span>
           </div>
-          <div style="color:#E8653A;font-style:italic;font-size:13px;margin-bottom:8px">${e.company}</div>
+          <div style="color:#4A1B6D;font-style:italic;font-size:13px;margin-bottom:8px">${e.company}</div>
           <p style="margin:0;font-size:13px;line-height:1.6;color:#444">${e.description}</p>
         </div>`).join("");
 
@@ -2110,12 +2110,12 @@ body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color
 .cname { font-size:46px; font-weight:800; letter-spacing:-1px; margin-bottom:6px; }
 .meta { display:flex; justify-content:space-between; align-items:flex-end; margin-top:4px; }
 .meta-left { font-size:15px; opacity:0.9; line-height:1.9; }
-.pill { background:#E8653A; color:#111D2E; padding:9px 22px; border-radius:50px; font-weight:700; font-size:14px; }
+.pill { background:#B8A9E3; color:#111D2E; padding:9px 22px; border-radius:50px; font-weight:700; font-size:14px; }
 .body { padding:44px 60px; }
 .sec { margin-bottom:32px; }
-.sec-title { font-size:12px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#111D2E; border-bottom:2.5px solid #E8653A; padding-bottom:5px; margin-bottom:14px; }
+.sec-title { font-size:12px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#111D2E; border-bottom:2.5px solid #B8A9E3; padding-bottom:5px; margin-bottom:14px; }
 p { font-size:13px; line-height:1.7; color:#444; }
-.avail { color:#E8653A; font-style:italic; font-size:13px; line-height:1.6; margin-top:14px; }
+.avail { color:#4A1B6D; font-style:italic; font-size:13px; line-height:1.6; margin-top:14px; }
 .skills-grid { columns:2; column-gap:40px; }
 .footer { border-top:1px solid #e5e5e5; margin:0 60px; padding:16px 0; font-size:11px; color:#aaa; }
 @media print { body { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
@@ -2453,8 +2453,8 @@ function MessagesTab({ candidateId, candidatePhone, isTemp }: { candidateId: str
             className="flex-1 resize-none bg-transparent text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none leading-relaxed max-h-28 overflow-y-auto"
             onInput={e => { const t = e.target as HTMLTextAreaElement; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 112) + "px"; }} />
           <button onClick={send} disabled={!input.trim() || sending}
-            className="h-8 w-8 rounded-full bg-teal grid place-items-center hover:opacity-90 disabled:opacity-40 transition-opacity shrink-0 text-white">
-            <Send className="h-3.5 w-3.5 text-white" />
+            className="h-8 w-8 rounded-full bg-teal grid place-items-center hover:opacity-90 disabled:opacity-40 transition-opacity shrink-0 text-teal-foreground">
+            <Send className="h-3.5 w-3.5 text-teal-foreground" />
           </button>
         </div>
       </div>
@@ -3063,7 +3063,7 @@ function ReferenceRow({
             <div className="mt-3 flex gap-2">
               <button
                 onClick={sendRequest} disabled={busy === "send" || !r.referee_email}
-                className="text-xs font-medium px-3 py-1.5 rounded-lg bg-teal text-white hover:bg-teal/90 disabled:opacity-50"
+                className="text-xs font-medium px-3 py-1.5 rounded-lg bg-teal text-teal-foreground hover:bg-teal/90 disabled:opacity-50"
               >
                 {busy === "send" ? "Sending…" : r.requested_at ? "Resend request" : "Send request"}
               </button>

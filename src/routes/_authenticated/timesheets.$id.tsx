@@ -108,7 +108,7 @@ function printTimesheetPDF(sub: Submission, shifts: Shift[]) {
       @media print { body { padding: 16px; } }
       .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 20px; border-bottom: 2px solid #111D2E; margin-bottom: 24px; }
       .brand { font-size: 20px; font-weight: 800; color: #111D2E; letter-spacing: -0.5px; }
-      .brand span { color: #E8653A; }
+      .brand span { color: #4A1B6D; }
       table { width: 100%; border-collapse: collapse; margin-top: 16px; }
       th { text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6B6880; border-bottom: 2px solid #E8E6EF; }
     </style>

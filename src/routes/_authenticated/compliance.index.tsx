@@ -393,7 +393,7 @@ function Page() {
                       className={`border-b last:border-0 hover:bg-muted/10 cursor-pointer transition-colors ${flaggedRow ? "bg-red-50/40" : ""}`}>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
-                          <div className={`h-7 w-7 rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-white ${c.source === "app" ? "bg-teal" : "bg-navy"}`}>
+                          <div className={`h-7 w-7 rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-teal-foreground ${c.source === "app" ? "bg-teal" : "bg-navy"}`}>
                             {initials(c)}
                           </div>
                           <div className="min-w-0">

@@ -1277,7 +1277,7 @@ function Page() {
       {/* Candidate header */}
       <div className="bg-card rounded-2xl shadow-[var(--shadow-card)] px-6 py-5">
         <div className="flex items-start gap-4">
-          <div className={`h-14 w-14 rounded-full flex items-center justify-center flex-shrink-0 text-lg font-bold text-white ${candidate.source === "app" ? "bg-teal" : "bg-navy"}`}>
+          <div className={`h-14 w-14 rounded-full flex items-center justify-center flex-shrink-0 text-lg font-bold text-teal-foreground ${candidate.source === "app" ? "bg-teal" : "bg-navy"}`}>
             {initials(candidate)}
           </div>
           <div className="flex-1 min-w-0">
@@ -1541,7 +1541,7 @@ function Page() {
                           <span className="text-[11px] text-amber-700 font-medium">{slotLabel} already has a document.</span>
                           <button
                             onClick={() => setBatchItems(prev => prev.map(i => i.id === item.id ? { ...i, conflictAction: 'replace' as const, status: 'ready' as const } : i))}
-                            className="text-[11px] px-2 py-0.5 rounded-md bg-teal text-white font-medium hover:opacity-90"
+                            className="text-[11px] px-2 py-0.5 rounded-md bg-teal text-teal-foreground font-medium hover:opacity-90"
                           >Replace</button>
                           <button
                             onClick={() => setBatchItems(prev => prev.map(i => i.id === item.id ? { ...i, conflictAction: 'skip' as const } : i))}
@@ -1579,7 +1579,7 @@ function Page() {
                 {batchPhase === 'done' && (
                   <button
                     onClick={() => { setShowBatch(false); setBatchItems([]); }}
-                    className="ml-auto inline-flex items-center gap-1.5 h-8 px-4 rounded-lg bg-teal text-white text-sm font-medium hover:opacity-90"
+                    className="ml-auto inline-flex items-center gap-1.5 h-8 px-4 rounded-lg bg-teal text-teal-foreground text-sm font-medium hover:opacity-90"
                   >
                     <CheckCheck className="h-3.5 w-3.5" /> Done
                   </button>

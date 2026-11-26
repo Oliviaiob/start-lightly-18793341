@@ -74,7 +74,7 @@ serve(async (req) => {
         <tr><td style="color:#6B6880;padding:4px 0;">Shifts</td><td style="color:#111D2E;font-weight:500;text-align:right;">${count ?? "—"}</td></tr>
       </table>
     </div>
-    <a href="${approvalUrl}" style="display:block;text-align:center;background:#E8653A;color:#fff;font-weight:600;font-size:15px;padding:14px 24px;border-radius:10px;text-decoration:none;margin-bottom:20px;">
+    <a href="${approvalUrl}" style="display:block;text-align:center;background:#B8A9E3;color:#111D2E;font-weight:600;font-size:15px;padding:14px 24px;border-radius:10px;text-decoration:none;margin-bottom:20px;">
       Review &amp; approve timesheet →
     </a>
     <p style="color:#6B6880;font-size:11px;text-align:center;line-height:1.5;margin:0;">
@@ -83,7 +83,7 @@ serve(async (req) => {
     </p>
   </div>
   <div style="background:#F5F4F7;padding:16px 32px;border-top:1px solid #E8E6EF;">
-    <p style="color:#6B6880;font-size:11px;margin:0;">Burro Staffing · <a href="mailto:hello@burrostaffing.co.uk" style="color:#E8653A;">hello@burrostaffing.co.uk</a></p>
+    <p style="color:#6B6880;font-size:11px;margin:0;">Burro Staffing · <a href="mailto:hello@burrostaffing.co.uk" style="color:#4A1B6D;">hello@burrostaffing.co.uk</a></p>
   </div>
 </div>
 </body></html>`;
