@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { CANDIDATE_SECTORS } from "@/lib/candidate-sectors";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -204,11 +205,6 @@ function Page() {
     () => Array.from(new Set(rows.map((r) => r.qualification_level).filter(Boolean))) as string[],
     [rows],
   );
-  const fields = useMemo(() => {
-    const s = new Set<string>();
-    rows.forEach((r) => r.fields_of_work?.forEach((f) => f && s.add(f)));
-    return Array.from(s);
-  }, [rows]);
 
   const starredCount = rows.filter((r) => r.is_starred).length;
 
@@ -302,7 +298,7 @@ function Page() {
             options={qualifications.map((s) => ({ value: s, label: s }))} />
 
           <FilterSelect value={field} onChange={setField} placeholder="Field"
-            options={fields.map((s) => ({ value: s, label: s }))} />
+            options={CANDIDATE_SECTORS.map((s) => ({ value: s, label: s }))} />
 
           <FilterSelect value={drives} onChange={setDrives} placeholder="Drives" options={[
             { value: "yes", label: "Drives" },

@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { CANDIDATE_SECTORS } from "@/lib/candidate-sectors";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -1120,13 +1121,9 @@ function Page() {
                 <SelectTrigger className="h-10"><SelectValue placeholder="— Select —" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">— None —</SelectItem>
-                  <SelectItem value="Nurseries">Nurseries</SelectItem>
-                  <SelectItem value="Pre-schools">Pre-schools</SelectItem>
-                  <SelectItem value="Schools & Education">Schools &amp; Education</SelectItem>
-                  <SelectItem value="SEND">SEND</SelectItem>
-                  <SelectItem value="Children's support">Children&#39;s support</SelectItem>
-                  <SelectItem value="Private families">Private families</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
+                  {CANDIDATE_SECTORS.map((sector) => (
+                    <SelectItem key={sector} value={sector}>{sector}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

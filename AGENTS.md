@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - Keep brand identity and asset URLs in `src/lib/brand.ts` and colours in `src/styles.css`; shared sources keep pages, exports, and metadata consistent without renaming persisted identifiers.
+- Use `src/lib/candidate-sectors.ts` for selectable candidate sectors and industry preferences so forms and filters offer the same ordered choices.

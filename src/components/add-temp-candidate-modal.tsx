@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CANDIDATE_SECTORS } from "@/lib/candidate-sectors";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -123,7 +124,7 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
   const CheckToggle=({label,checked,onChange}:{label:string;checked:boolean;onChange:(v:boolean)=>void})=>(
     <label className="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)} className="h-4 w-4 rounded accent-teal"/><span className="text-sm">{label}</span></label>
   );
-  const ChipGroup=({options,field}:{options:string[];field:"preferred_fields"|"available_days"|"shift_types_available"})=>(
+  const ChipGroup=({options,field}:{options:readonly string[];field:"preferred_fields"|"available_days"|"shift_types_available"})=>(
     <div className="flex flex-wrap gap-2">{options.map(o=>(<button key={o} type="button" onClick={()=>toggleArr(field,o)} className={`h-7 px-3 rounded-lg border text-xs font-medium transition-colors ${full[field].includes(o)?"bg-primary text-primary-foreground border-navy":"bg-background text-muted-foreground hover:border-gray-300"}`}>{o}</button>))}</div>
   );
 
@@ -178,7 +179,7 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
               {full.has_dbs&&<F label="DBS Certificate Number"><Input value={full.dbs_certificate_number} onChange={e=>setF("dbs_certificate_number",e.target.value)} className="h-9"/></F>}
             </div>
             <div className="space-y-3"><h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Availability</h3>
-              <F label="Preferred fields"><ChipGroup options={["Nurseries","Pre-schools","Schools & Education","SEND","Children's support","Private families","Other"]} field="preferred_fields"/></F>
+              <F label="Preferred fields"><ChipGroup options={CANDIDATE_SECTORS} field="preferred_fields"/></F>
               <F label="Available days"><ChipGroup options={["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]} field="available_days"/></F>
               <F label="Shift types"><ChipGroup options={["Full days","Overnight stays","Term-time only","Lunch cover only","Evening shifts","Weekends","School hours only"]} field="shift_types_available"/></F>
             </div>
