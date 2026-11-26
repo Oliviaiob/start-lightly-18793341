@@ -124,7 +124,7 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
     <label className="flex items-center gap-2 cursor-pointer select-none"><input type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)} className="h-4 w-4 rounded accent-teal"/><span className="text-sm">{label}</span></label>
   );
   const ChipGroup=({options,field}:{options:string[];field:"preferred_fields"|"available_days"|"shift_types_available"})=>(
-    <div className="flex flex-wrap gap-2">{options.map(o=>(<button key={o} type="button" onClick={()=>toggleArr(field,o)} className={`h-7 px-3 rounded-lg border text-xs font-medium transition-colors ${full[field].includes(o)?"bg-navy text-white border-navy":"bg-background text-muted-foreground hover:border-gray-300"}`}>{o}</button>))}</div>
+    <div className="flex flex-wrap gap-2">{options.map(o=>(<button key={o} type="button" onClick={()=>toggleArr(field,o)} className={`h-7 px-3 rounded-lg border text-xs font-medium transition-colors ${full[field].includes(o)?"bg-primary text-primary-foreground border-navy":"bg-background text-muted-foreground hover:border-gray-300"}`}>{o}</button>))}</div>
   );
 
   return (
@@ -143,12 +143,12 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
               <div className="flex flex-col items-center justify-center py-12 gap-3"><div className="h-8 w-8 border-2 border-teal border-t-transparent rounded-full animate-spin"/><p className="text-sm text-muted-foreground">Extracting form data…</p></div>
             ):(
               <>
-                <p className="text-xs text-muted-foreground">Upload the candidate's completed SOAR registration form. We'll extract all details automatically.</p>
+                <p className="text-xs text-muted-foreground">Upload the candidate's completed Burro Staffing registration form. We'll extract all details automatically.</p>
                 <label className="block border-2 border-dashed rounded-xl p-10 text-center cursor-pointer hover:border-teal/50 hover:bg-teal/5 transition-colors">
                   <input type="file" accept=".pdf" className="hidden" onChange={e=>{const f=e.target.files?.[0];if(f)handlePdfUpload(f);}}/>
                   <Upload className="h-7 w-7 text-muted-foreground mx-auto mb-2"/>
                   <p className="text-sm font-medium">Click to upload PDF</p>
-                  <p className="text-xs text-muted-foreground mt-1">SOAR temp registration form</p>
+                  <p className="text-xs text-muted-foreground mt-1">Burro Staffing temp registration form</p>
                 </label>
               </>
             )}
@@ -210,7 +210,7 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
               <button onClick={()=>setShowFullForm(false)} className="h-10 px-4 rounded-full border text-sm font-medium hover:bg-muted">← Back</button>
               <div className="flex gap-3">
                 <button onClick={onClose} className="h-10 px-5 rounded-full border text-sm font-medium hover:bg-muted">Cancel</button>
-                <button onClick={saveFromForm} disabled={saving} className="h-10 px-6 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">{saving?"Creating…":"Create candidate"}</button>
+                <button onClick={saveFromForm} disabled={saving} className="h-10 px-6 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">{saving?"Creating…":"Create candidate"}</button>
               </div>
             </div>
           </div>
@@ -232,7 +232,7 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
             </div>
             <div className="flex justify-end gap-3 pt-1">
               <button onClick={onClose} className="h-10 px-5 rounded-full border text-sm font-medium hover:bg-muted">Cancel</button>
-              <button onClick={saveManual} disabled={saving} className="h-10 px-5 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">{saving?"Creating…":"Create candidate"}</button>
+              <button onClick={saveManual} disabled={saving} className="h-10 px-5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">{saving?"Creating…":"Create candidate"}</button>
             </div>
           </div>
         )}
@@ -253,7 +253,7 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
             </div>
             <div className="flex justify-end gap-3 pt-1">
               <button onClick={onClose} className="h-10 px-5 rounded-full border text-sm font-medium hover:bg-muted">Cancel</button>
-              <button onClick={saveConvert} disabled={saving||!selectedPerm} className="h-10 px-5 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">{saving?"Converting…":"Add to temp compliance"}</button>
+              <button onClick={saveConvert} disabled={saving||!selectedPerm} className="h-10 px-5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">{saving?"Converting…":"Add to temp compliance"}</button>
             </div>
           </div>
         )}

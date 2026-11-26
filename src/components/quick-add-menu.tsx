@@ -60,7 +60,7 @@ export function QuickAddMenu() {
       <DialogContent className="sm:max-w-md rounded-2xl">
         <DialogHeader>
           <DialogTitle>Create new</DialogTitle>
-          <DialogDescription>What would you like to add to SOAR?</DialogDescription>
+          <DialogDescription>What would you like to add to Burro Staffing?</DialogDescription>
         </DialogHeader>
         <div className="space-y-2 pt-2">
           {options.map((opt) => (

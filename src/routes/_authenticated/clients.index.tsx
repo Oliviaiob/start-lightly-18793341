@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +24,7 @@ import { useEffectiveScope, useScope } from "@/contexts/scope-context";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/clients/")({
+  head: () => brandHead("Clients"),
   validateSearch: (s: Record<string, unknown>): { open?: string } => ({ open: (s.open as string | undefined) }),
   component: Page,
 });
@@ -274,7 +276,7 @@ function AddClientModal({
               type="checkbox"
               checked={form.tob_signed}
               onChange={(e) => set("tob_signed", e.target.checked)}
-              className="h-4 w-4 rounded accent-[#1B2B4B]"
+              className="h-4 w-4 rounded accent-navy"
             />
             <span className="text-sm font-medium">Terms of Business signed</span>
           </label>
@@ -313,7 +315,7 @@ function AddClientModal({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="h-10 px-5 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="h-10 px-5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save client"}
           </button>
@@ -384,7 +386,7 @@ function AddBranchModal({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="h-10 px-5 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+            className="h-10 px-5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50"
           >
             {saving ? "Saving…" : "Add branch"}
           </button>

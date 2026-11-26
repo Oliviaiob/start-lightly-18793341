@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +11,7 @@ import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 
 export const Route = createFileRoute("/_authenticated/settings/company")({
+  head: () => brandHead("Company Settings"),
   component: CompanySettingsPage,
 });
 
@@ -34,7 +36,7 @@ interface CompanyDoc {
 const INPUT =
   "flex h-9 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-teal/50 focus:border-teal disabled:opacity-50 disabled:cursor-not-allowed transition-colors";
 const BTN_PRIMARY =
-  "px-4 py-2 text-sm font-medium rounded-xl bg-navy text-white hover:bg-navy/90 disabled:opacity-50 flex items-center gap-2 transition-colors cursor-pointer";
+  "px-4 py-2 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-brand-hover disabled:opacity-50 flex items-center gap-2 transition-colors cursor-pointer";
 const BTN_GHOST =
   "px-3 py-1.5 text-sm rounded-lg border border-border hover:bg-muted/40 flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40";
 const SECTION_TITLE = "text-base font-semibold text-foreground";

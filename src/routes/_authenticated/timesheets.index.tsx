@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +11,7 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/timesheets/")({
+  head: () => brandHead("Timesheets"),
   component: TimesheetsPage,
 });
 
@@ -34,7 +36,7 @@ const STATUS_CONFIG: Record<string, { label: string; colour: string; dot: string
   in_progress:       { label: "Not Complete",      colour: "bg-slate-100 text-slate-600",   dot: "bg-slate-400",   border: "border-l-slate-300" },
   ready_to_review:   { label: "Ready to review",   colour: "bg-orange-50 text-orange-700",  dot: "bg-orange-400",  border: "border-l-orange-400" },
   awaiting_manager:  { label: "Awaiting Manager",  colour: "bg-amber-50 text-amber-700",    dot: "bg-amber-400",   border: "border-l-amber-400" },
-  submitted_to_soar: { label: "Submitted to SOAR", colour: "bg-purple-50 text-purple-700",  dot: "bg-purple-500",  border: "border-l-purple-500" },
+  submitted_to_soar: { label: "Submitted to Burro Staffing", colour: "bg-purple-50 text-purple-700",  dot: "bg-purple-500",  border: "border-l-purple-500" },
   approved:          { label: "Approved",           colour: "bg-teal-50 text-teal-700",      dot: "bg-teal-500",    border: "border-l-teal-500" },
   paid:              { label: "Paid",               colour: "bg-green-50 text-green-700",    dot: "bg-green-500",   border: "border-l-green-500" },
 };
@@ -340,7 +342,7 @@ export default function TimesheetsPage() {
         <div className="flex items-center gap-2 flex-wrap">
           {selected.size > 0 && (
             <button onClick={bulkDownload}
-              className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 transition-opacity">
+              className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity">
               <Download className="h-4 w-4" /> Download ({selected.size})
             </button>
           )}
@@ -374,13 +376,13 @@ export default function TimesheetsPage() {
       <div className="flex flex-wrap gap-2">
         <button onClick={() => setStatusFilter(ALL)}
           className={`h-8 px-3.5 rounded-full text-xs font-medium transition-colors
-            ${statusFilter === ALL ? "bg-navy text-white shadow-sm" : "bg-muted hover:bg-muted/80 text-foreground"}`}>
+            ${statusFilter === ALL ? "bg-primary text-primary-foreground shadow-sm" : "bg-muted hover:bg-muted/80 text-foreground"}`}>
           All ({rows.length})
         </button>
         {Object.entries(STATUS_CONFIG).map(([key, cfg]) => counts[key] ? (
           <button key={key} onClick={() => setStatusFilter(statusFilter === key ? ALL : key)}
             className={`h-8 px-3.5 rounded-full text-xs font-medium transition-colors inline-flex items-center gap-1.5
-              ${statusFilter === key ? "bg-navy text-white shadow-sm" : "bg-muted hover:bg-muted/80 text-foreground"}`}>
+              ${statusFilter === key ? "bg-primary text-primary-foreground shadow-sm" : "bg-muted hover:bg-muted/80 text-foreground"}`}>
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusFilter === key ? "bg-white/70" : cfg.dot}`} />
             {cfg.label} ({counts[key]})
           </button>

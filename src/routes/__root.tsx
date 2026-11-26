@@ -1,3 +1,4 @@
+import { brand } from "@/lib/brand";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -74,18 +75,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SOAR Recruitment CRM" },
-      { name: "description", content: "Recruitment CRM for SOAR — childcare and nanny agency." },
-      { property: "og:title", content: "SOAR Recruitment CRM" },
-      { property: "og:description", content: "Recruitment CRM for SOAR — childcare and nanny agency." },
+      { title: "Burro Staffing CRM" },
+      { name: "description", content: "Recruitment CRM for Burro Staffing — childcare and nanny agency." },
+      { property: "og:title", content: "Burro Staffing CRM" },
+      { property: "og:description", content: "Recruitment CRM for Burro Staffing — childcare and nanny agency." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "SOAR Recruitment CRM" },
-      { name: "twitter:description", content: "Recruitment CRM for SOAR — childcare and nanny agency." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/d30a7213-3d02-4c97-bbaa-15274fd165a8/id-preview-9b6c902b--8887fc20-4843-42d9-8d3a-8259869bf748.lovable.app-1783115629815.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/d30a7213-3d02-4c97-bbaa-15274fd165a8/id-preview-9b6c902b--8887fc20-4843-42d9-8d3a-8259869bf748.lovable.app-1783115629815.png" },
+      { name: "twitter:title", content: "Burro Staffing CRM" },
+      { name: "twitter:description", content: "Recruitment CRM for Burro Staffing — childcare and nanny agency." },
     ],
     links: [
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "" },

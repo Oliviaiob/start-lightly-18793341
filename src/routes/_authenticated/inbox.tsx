@@ -1,10 +1,12 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Send, MessageSquare, Search, Phone, Mail, MessageCircle, CheckCheck, X, ChevronRight, SquarePen, Smartphone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/inbox")({ component: InboxPage });
+export const Route = createFileRoute("/_authenticated/inbox")({
+  head: () => brandHead("Inbox"), component: InboxPage });
 
 interface Candidate { id: string; first_name: string | null; last_name: string | null; phone: string | null; email: string | null; candidate_type: string | null; }
 interface Message { id: string; candidate_id: string; content: string; direction: "inbound" | "outbound"; channel: string; status: string; created_at: string; }
@@ -157,7 +159,7 @@ function InboxPage() {
       // Fire push notification for app channel (non-blocking)
       if (channel === "app") {
         supabase.functions.invoke("send-push-notification", {
-          body: { candidate_id: selected, title: "New message from SOAR", body: content },
+          body: { candidate_id: selected, title: "New message from Burro Staffing", body: content },
         }).catch(console.error);
       }
       setInput("");
@@ -317,7 +319,7 @@ function InboxPage() {
             )}
             {messages.map(msg => (
               <div key={msg.id} className={`flex ${msg.direction === "outbound" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 text-sm ${msg.direction === "outbound" ? "bg-navy text-white rounded-br-sm" : "bg-card border border-border/50 text-foreground rounded-bl-sm shadow-sm"}`}>
+                <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 text-sm ${msg.direction === "outbound" ? "bg-primary text-primary-foreground rounded-br-sm" : "bg-card border border-border/50 text-foreground rounded-bl-sm shadow-sm"}`}>
                   <p className="leading-relaxed">{msg.content}</p>
                   <div className={`flex items-center gap-1.5 mt-1 ${msg.direction === "outbound" ? "justify-end" : "justify-start"}`}>
                     <span className="text-[10px] opacity-60">{fmtTime(msg.created_at)}</span>

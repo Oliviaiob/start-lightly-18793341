@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/applications")({
+  head: () => brandHead("Applications"),
   component: ApplicationsCentre,
 });
 

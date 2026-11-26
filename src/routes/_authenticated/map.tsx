@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { Map as MapIcon, Building2, RefreshCw, X, Phone, MapPin, Award, ExternalLink } from "lucide-react";
@@ -5,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/map")({
+  head: () => brandHead("Map"),
   component: Page,
 });
 
@@ -53,7 +55,7 @@ function isActive(c: MapCandidate) {
 
 // Star SVG icon — teal for active, purple for pending_compliance
 function starIconHtml(active: boolean) {
-  const color = active ? "#00E5C8" : "#7C3AED";
+  const color = active ? "var(--primary)" : "var(--brand-accent)";
   const shadow = active ? "0 2px 8px rgba(0,229,200,0.5)" : "0 2px 8px rgba(124,58,237,0.5)";
   return `<div style="filter:drop-shadow(${shadow})">
     <svg width="28" height="28" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
@@ -64,7 +66,7 @@ function starIconHtml(active: boolean) {
 }
 
 function clientIconHtml() {
-  return `<div style="width:18px;height:18px;border-radius:5px;background:#0f172a;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35)"></div>`;
+  return `<div style="width:18px;height:18px;border-radius:5px;background:var(--navy);border:2.5px solid var(--card);box-shadow:0 2px 6px rgba(0,0,0,0.35)"></div>`;
 }
 
 function fmtQual(q: string | null) {
@@ -160,7 +162,7 @@ function CandidateDrawer({ candidate, onClose }: { candidate: MapCandidate; onCl
           <Link
             to="/candidates/$id"
             params={{ id: candidate.id }}
-            className="flex items-center justify-center gap-2 w-full h-9 rounded-lg bg-navy text-navy-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+            className="flex items-center justify-center gap-2 w-full h-9 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
             onClick={onClose}
           >
             <ExternalLink className="h-3.5 w-3.5" />
@@ -318,10 +320,10 @@ function Page() {
           .bindPopup(`
             <div style="min-width:160px;font-family:system-ui,sans-serif;line-height:1.5">
               <div style="font-weight:600;font-size:13px;margin-bottom:3px">${c.company_name ?? "Client"}</div>
-              ${c.client_type ? `<div style="font-size:11px;color:#6b7280">${c.client_type}</div>` : ""}
-              ${c.address ? `<div style="font-size:11px;color:#6b7280">${c.address}${c.postcode ? ", " + c.postcode : ""}</div>` : ""}
-              ${c.status ? `<div style="margin-top:5px"><span style="background:#e2e8f0;color:#334155;font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px">${c.status}</span></div>` : ""}
-              <div style="margin-top:8px"><a href="/clients/${c.id}" style="font-size:11px;color:#0f172a;font-weight:500">View client →</a></div>
+              ${c.client_type ? `<div style="font-size:11px;color:var(--muted-foreground)">${c.client_type}</div>` : ""}
+              ${c.address ? `<div style="font-size:11px;color:var(--muted-foreground)">${c.address}${c.postcode ? ", " + c.postcode : ""}</div>` : ""}
+              ${c.status ? `<div style="margin-top:5px"><span style="background:var(--border);color:var(--foreground);font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px">${c.status}</span></div>` : ""}
+              <div style="margin-top:8px"><a href="/clients/${c.id}" style="font-size:11px;color:var(--navy);font-weight:500">View client →</a></div>
             </div>
           `)
           .addTo(map);
@@ -360,7 +362,7 @@ function Page() {
           <div className="flex items-center gap-2 mt-1">
             <button
               onClick={() => setShowRouteChecker(true)}
-              className="flex items-center gap-1.5 h-9 px-3 rounded-lg bg-navy text-navy-foreground text-sm font-medium hover:opacity-90 transition-opacity shrink-0"
+              className="flex items-center gap-1.5 h-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity shrink-0"
             >
               🗺️ Route Checker
             </button>
@@ -380,9 +382,9 @@ function Page() {
             onClick={() => setShowCandidates(v => !v)}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${showCandidates ? "bg-card border-border" : "opacity-40 border-border"}`}
           >
-            <svg width="14" height="14" viewBox="0 0 28 28"><polygon points="14,2 17.5,10.5 27,11.5 20.5,17.5 22.5,27 14,22 5.5,27 7.5,17.5 1,11.5 10.5,10.5" fill="#00E5C8" stroke="white" strokeWidth="1.5"/></svg>
+            <svg width="14" height="14" viewBox="0 0 28 28"><polygon points="14,2 17.5,10.5 27,11.5 20.5,17.5 22.5,27 14,22 5.5,27 7.5,17.5 1,11.5 10.5,10.5" fill="var(--primary)" stroke="white" strokeWidth="1.5"/></svg>
             Active <span className="text-xs text-muted-foreground">{activeCands}</span>
-            <svg width="14" height="14" viewBox="0 0 28 28"><polygon points="14,2 17.5,10.5 27,11.5 20.5,17.5 22.5,27 14,22 5.5,27 7.5,17.5 1,11.5 10.5,10.5" fill="#7C3AED" stroke="white" strokeWidth="1.5"/></svg>
+            <svg width="14" height="14" viewBox="0 0 28 28"><polygon points="14,2 17.5,10.5 27,11.5 20.5,17.5 22.5,27 14,22 5.5,27 7.5,17.5 1,11.5 10.5,10.5" fill="var(--brand-accent)" stroke="white" strokeWidth="1.5"/></svg>
             Processing <span className="text-xs text-muted-foreground">{processingCands}</span>
           </button>
           <button

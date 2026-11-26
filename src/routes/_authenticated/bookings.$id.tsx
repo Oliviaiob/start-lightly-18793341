@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -16,6 +17,7 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/bookings/$id")({
+  head: () => brandHead("Booking Details"),
   component: Page,
 });
 

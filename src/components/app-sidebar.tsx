@@ -1,3 +1,4 @@
+import { brand } from "@/lib/brand";
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard,
@@ -154,19 +155,8 @@ export function AppSidebar() {
       <SidebarHeader className="pt-4 pb-3">
         <div className={`flex items-center ${collapsed ? "justify-center" : "justify-between"} gap-2 px-2`}>
           <div className={`flex items-center gap-3 ${collapsed ? "" : "px-1"}`}>
-            {collapsed ? (
-              <img
-                src="https://ltpsljknjenpomsxixlx.supabase.co/storage/v1/object/public/brand/favicon-icon.png"
-                alt="Soar"
-                className="w-9 h-9 rounded-xl shrink-0 object-contain bg-navy shadow-sm"
-              />
-            ) : (
-              <img
-                src="https://ltpsljknjenpomsxixlx.supabase.co/storage/v1/object/public/brand/Logo-white.png"
-                alt="Soar Recruitment"
-                className="h-9 object-contain object-left max-w-[140px]"
-              />
-            )}
+            <img src={brand.icon} alt="Burro Staffing" className="h-14 w-12 shrink-0 object-contain" />
+            {!collapsed && <span className="text-sm font-semibold text-sidebar-foreground">Burro Staffing</span>}
           </div>
         </div>
       </SidebarHeader>

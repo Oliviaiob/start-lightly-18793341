@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,6 +44,7 @@ const DOC_LABELS: Record<string, string> = {
 };
 
 export const Route = createFileRoute("/_authenticated/compliance/")({
+  head: () => brandHead("Compliance"),
   component: Page,
 });
 

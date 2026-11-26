@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,6 +25,7 @@ import { toast } from "sonner";
 import * as mammoth from "mammoth";
 
 export const Route = createFileRoute("/_authenticated/jobs/")({
+  head: () => brandHead("Jobs"),
   validateSearch: (s: Record<string, unknown>): { open?: string } => ({ open: (s.open as string | undefined) }),
   component: Page,
 });

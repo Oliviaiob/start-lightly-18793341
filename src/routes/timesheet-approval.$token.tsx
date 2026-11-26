@@ -1,9 +1,11 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 
 export const Route = createFileRoute("/timesheet-approval/$token")({
+  head: () => brandHead("Timesheet Approval"),
   component: ManagerApprovalPage,
 });
 
@@ -63,7 +65,7 @@ export default function ManagerApprovalPage() {
     if (!drawing.current) return;
     const c = canvasRef.current; if (!c) return;
     const ctx = c.getContext("2d")!; const p = getPos(e, c);
-    ctx.lineTo(p.x, p.y); ctx.strokeStyle = "#0a1628"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.stroke();
+    ctx.lineTo(p.x, p.y); ctx.strokeStyle = "#111D2E"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.stroke();
     e.preventDefault();
   };
   const endDraw = () => { drawing.current = false; };
@@ -99,17 +101,17 @@ export default function ManagerApprovalPage() {
   }, 0);
 
   if (state === "loading") return <Screen><Loader2 className="h-8 w-8 animate-spin text-teal-500" /></Screen>;
-  if (state === "expired") return <Screen><AlertCircle className="h-8 w-8 text-red-400 mb-3" /><h2 className="font-semibold text-lg">Link expired</h2><p className="text-slate-500 text-sm mt-1">This approval link has expired or is invalid. Please contact SOAR Recruitment.</p></Screen>;
+  if (state === "expired") return <Screen><AlertCircle className="h-8 w-8 text-red-400 mb-3" /><h2 className="font-semibold text-lg">Link expired</h2><p className="text-slate-500 text-sm mt-1">This approval link has expired or is invalid. Please contact Burro Staffing.</p></Screen>;
   if (state === "actioned") return <Screen><CheckCircle2 className="h-8 w-8 text-teal-500 mb-3" /><h2 className="font-semibold text-lg">Already approved</h2><p className="text-slate-500 text-sm mt-1">This timesheet has already been approved. Thank you.</p></Screen>;
-  if (state === "done") return <Screen><CheckCircle2 className="h-8 w-8 text-teal-500 mb-3" /><h2 className="font-semibold text-lg">Timesheet approved</h2><p className="text-slate-500 text-sm mt-1 text-center">Thank you, {managerName}. SOAR Recruitment has been notified and will process the timesheet.</p></Screen>;
+  if (state === "done") return <Screen><CheckCircle2 className="h-8 w-8 text-teal-500 mb-3" /><h2 className="font-semibold text-lg">Timesheet approved</h2><p className="text-slate-500 text-sm mt-1 text-center">Thank you, {managerName}. Burro Staffing has been notified and will process the timesheet.</p></Screen>;
   if (state === "error") return <Screen><AlertCircle className="h-8 w-8 text-red-400 mb-3" /><h2 className="font-semibold text-lg">Something went wrong</h2><p className="text-slate-500 text-sm mt-1">{errorMsg}</p></Screen>;
 
   return (
-    <div className="min-h-screen bg-[#f8f9fc]">
-      <header className="bg-[#0a1628] text-white px-4 py-5">
+    <div className="min-h-screen bg-background">
+      <header className="bg-navy text-navy-foreground px-4 py-5">
         <div className="max-w-xl mx-auto">
-          <img src="https://ltpsljknjenpomsxixlx.supabase.co/storage/v1/object/public/brand/Logo-white.png" alt="Soar Recruitment" className="h-8 object-contain" />
-          <div className="text-slate-400 text-xs mt-0.5">Timesheet approval</div>
+          <img src="/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png" alt="Burro Staffing" className="h-8 object-contain" />
+          <div className="text-brand-accent text-xs mt-0.5">Timesheet approval</div>
         </div>
       </header>
 
@@ -174,7 +176,7 @@ export default function ManagerApprovalPage() {
           </label>
           {errorMsg && <p className="text-xs text-red-600 flex items-center gap-1"><AlertCircle className="h-3.5 w-3.5" />{errorMsg}</p>}
           <button type="submit" disabled={state === "submitting"}
-            className="w-full py-3 rounded-xl bg-[#0a1628] text-white font-semibold text-sm hover:bg-teal-600 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
+            className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-teal-600 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
             {state === "submitting" ? <><Loader2 className="h-4 w-4 animate-spin" />Submitting…</> : "Approve timesheet"}
           </button>
           <p className="text-[10px] text-slate-400 text-center">This link is secure and unique to you. Please do not share it.</p>
@@ -186,7 +188,7 @@ export default function ManagerApprovalPage() {
 
 function Screen({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f8f9fc] flex flex-col items-center justify-center px-4 text-center gap-2">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 text-center gap-2">
       <div className="w-12 h-12 rounded-full bg-white border flex items-center justify-center mb-1">{children}</div>
     </div>
   );

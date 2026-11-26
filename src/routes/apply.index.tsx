@@ -1,9 +1,11 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { MapPin, Clock, GraduationCap, Building2, Search } from "lucide-react";
 
 export const Route = createFileRoute("/apply/")({
+  head: () => brandHead("Early Years Jobs"),
   component: JobsPage,
 });
 
@@ -67,21 +69,20 @@ export default function JobsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f8f9fc]">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-[#0a1628] text-white">
+      <header className="bg-navy text-navy-foreground">
         <div className="max-w-4xl mx-auto px-4 py-10">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-9 h-9 rounded-full bg-teal-400 flex items-center justify-center text-[#0a1628] font-bold text-sm">S</div>
-            <span className="font-semibold tracking-wide text-sm uppercase text-teal-300">SOAR Recruitment</span>
+            <img src="/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png" alt="Burro Staffing" className="h-16 object-contain" />
           </div>
           <h1 className="text-3xl font-bold mb-2">Early Years Jobs</h1>
-          <p className="text-slate-300 mb-6">Nursery and early years roles across the UK. Find your next position with SOAR.</p>
+          <p className="text-brand-accent mb-6">Nursery and early years roles across the UK. Find your next position with Burro Staffing.</p>
           {/* Search */}
           <div className="relative">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-accent" />
             <input
-              className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-400 text-sm"
+              className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-brand-accent focus:outline-none focus:ring-2 focus:ring-teal-400 text-sm"
               placeholder="Search by job title, nursery, or location…"
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -146,7 +147,7 @@ export default function JobsPage() {
       </main>
 
       <footer className="text-center py-10 text-xs text-slate-400">
-        © {new Date().getFullYear()} SOAR Recruitment · <a href="mailto:hello@soarrecruitment.co.uk" className="hover:text-teal-600">hello@soarrecruitment.co.uk</a>
+        © {new Date().getFullYear()} Burro Staffing · <a href="mailto:hello@burrostaffing.co.uk" className="hover:text-teal-600">hello@burrostaffing.co.uk</a>
       </footer>
     </div>
   );

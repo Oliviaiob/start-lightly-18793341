@@ -1,9 +1,11 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/reference/$token")({
+  head: () => brandHead("Reference Form"),
   component: ReferencePage,
 });
 
@@ -48,7 +50,7 @@ function RatingSelect({
             onClick={() => onChange(r)}
             className={`px-4 py-2 rounded-lg border text-sm font-medium transition-colors ${
               value === r
-                ? "bg-[#1B2B4B] text-white border-[#1B2B4B]"
+                ? "bg-primary text-primary-foreground border-navy"
                 : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
             }`}
           >
@@ -183,8 +185,8 @@ function Page({ reference, token }: { reference: ReferenceData; token: string })
     <div className="min-h-screen bg-gray-50 py-10 px-4">
       <div className="max-w-[640px] mx-auto space-y-6">
         {/* Header */}
-        <div className="bg-[#1B2B4B] rounded-xl px-6 py-5 text-white">
-          <p className="text-[#2DD4BF] text-xs font-semibold uppercase tracking-wider mb-1">SOAR Recruitment</p>
+        <div className="bg-navy rounded-xl px-6 py-5 text-white">
+          <img src="/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png" alt="Burro Staffing" className="h-14 object-contain mb-3" />
           <h1 className="text-xl font-bold">{refTypeLabel}</h1>
           <p className="text-sm text-white/70 mt-1">
             For applicant: <span className="text-white font-medium">{candidateName}</span>
@@ -210,7 +212,7 @@ function Page({ reference, token }: { reference: ReferenceData; token: string })
                 value={form.response_relationship}
                 onChange={(e) => set("response_relationship", e.target.value)}
                 placeholder="e.g. Direct line manager, colleague, tutor…"
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/50"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
               />
             </div>
 
@@ -221,7 +223,7 @@ function Page({ reference, token }: { reference: ReferenceData; token: string })
                 value={form.response_known_duration}
                 onChange={(e) => set("response_known_duration", e.target.value)}
                 placeholder="e.g. 3 years, 6 months…"
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/50"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
               />
             </div>
           </div>
@@ -271,7 +273,7 @@ function Page({ reference, token }: { reference: ReferenceData; token: string })
                   value={form.response_disciplinary_notes}
                   onChange={(e) => set("response_disciplinary_notes", e.target.value)}
                   rows={3}
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/50 resize-none"
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
                   placeholder="Please describe the proceedings…"
                 />
               </div>
@@ -290,7 +292,7 @@ function Page({ reference, token }: { reference: ReferenceData; token: string })
                 value={form.response_suitability_notes}
                 onChange={(e) => set("response_suitability_notes", e.target.value)}
                 rows={3}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/50 resize-none"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
                 placeholder={`Please comment on ${candidateName}'s suitability for working with children in an educational or childcare setting…`}
               />
             </div>
@@ -301,7 +303,7 @@ function Page({ reference, token }: { reference: ReferenceData; token: string })
                 value={form.response_additional_comments}
                 onChange={(e) => set("response_additional_comments", e.target.value)}
                 rows={2}
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/50 resize-none"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
                 placeholder="Anything else you'd like to add…"
               />
             </div>
@@ -318,7 +320,7 @@ function Page({ reference, token }: { reference: ReferenceData; token: string })
                 value={form.response_signature_name}
                 onChange={(e) => set("response_signature_name", e.target.value)}
                 placeholder="Sign with your full name"
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2DD4BF]/50"
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
               />
             </div>
 
@@ -327,7 +329,7 @@ function Page({ reference, token }: { reference: ReferenceData; token: string })
                 type="checkbox"
                 checked={form.response_declaration_agreed}
                 onChange={(e) => set("response_declaration_agreed", e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-[#2DD4BF]"
+                className="mt-0.5 h-4 w-4 rounded border-gray-300 accent-primary"
               />
               <span className="text-sm text-gray-600 leading-relaxed">
                 I confirm that the information I have provided in this reference is accurate and truthful to the best of
@@ -339,13 +341,13 @@ function Page({ reference, token }: { reference: ReferenceData; token: string })
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-[#1B2B4B] text-white font-semibold py-3 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-60"
+            className="w-full bg-primary text-primary-foreground font-semibold py-3 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-60"
           >
             {submitting ? "Submitting…" : "Submit Reference"}
           </button>
 
           <p className="text-center text-xs text-gray-400 pb-6">
-            SOAR Recruitment · This form is confidential and will only be seen by compliance staff.
+            Burro Staffing · This form is confidential and will only be seen by compliance staff.
           </p>
         </form>
       </div>
@@ -389,7 +391,7 @@ function ReferencePage() {
         <div className="max-w-md text-center space-y-3">
           <h1 className="text-2xl font-bold text-gray-900">Link not found</h1>
           <p className="text-gray-500">
-            This reference link is invalid or has expired. Please contact SOAR Recruitment if you believe this is an error.
+            This reference link is invalid or has expired. Please contact Burro Staffing if you believe this is an error.
           </p>
         </div>
       </div>

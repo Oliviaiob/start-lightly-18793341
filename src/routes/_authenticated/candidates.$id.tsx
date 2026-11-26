@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,6 +53,7 @@ import { toast } from "sonner";
 import { fmtQual } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/candidates/$id")({
+  head: () => brandHead("Candidate Profile"),
   component: Page,
 });
 
@@ -709,9 +711,9 @@ function Page() {
             {isPerm ? (
               <>
                 <button onClick={() => setCvOpen(true)} className="h-9 px-3.5 rounded-full bg-teal text-teal-foreground text-sm font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5" /> Generate SOAR CV
+                  <Sparkles className="h-3.5 w-3.5" /> Generate Burro Staffing CV
                 </button>
-                <button onClick={() => setChatOpen(true)} title="Message candidate" className="h-9 px-3.5 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5 shrink-0">
+                <button onClick={() => setChatOpen(true)} title="Message candidate" className="h-9 px-3.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5 shrink-0">
                   <MessageCircle className="h-4 w-4" /> Message
                 </button>
               </>
@@ -720,7 +722,7 @@ function Page() {
                 <button onClick={() => setWpOpen(true)} className="h-9 px-3.5 rounded-full bg-teal text-teal-foreground text-sm font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5" /> Generate Worker Profile
                 </button>
-                <button onClick={() => setChatOpen(true)} title="Message candidate" className="h-9 px-3.5 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5 shrink-0">
+                <button onClick={() => setChatOpen(true)} title="Message candidate" className="h-9 px-3.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5 shrink-0">
                   <MessageCircle className="h-4 w-4" /> Message
                 </button>
               </>
@@ -901,7 +903,7 @@ function Page() {
                 </div>
                 <button
                   onClick={saveRate}
-                  className="h-9 px-3 rounded-lg bg-navy text-navy-foreground text-sm font-medium hover:opacity-90 inline-flex items-center gap-1.5"
+                  className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 inline-flex items-center gap-1.5"
                 >
                   <Save className="h-3.5 w-3.5" /> Save
                 </button>
@@ -1074,7 +1076,7 @@ function Page() {
                       setC((prev: any) => prev ? { ...prev, ...personalDraft } : prev);
                       setPersonalEditing(false);
                     }}
-                    className="h-8 px-4 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90"
+                    className="h-8 px-4 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:opacity-90"
                   >
                     Save
                   </button>
@@ -1228,14 +1230,14 @@ function Page() {
                 })()}
               </div>
 
-              {/* SOAR CV */}
+              {/* Burro Staffing CV */}
               {c.cv_soar_url && (
                 <div>
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">SOAR CV</div>
+                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Burro Staffing CV</div>
                   <div className="inline-flex items-center gap-3 p-3 rounded-xl bg-teal/10 border border-teal/20">
                     <Sparkles className="h-4 w-4 text-teal" />
                     <div>
-                      <div className="text-sm font-medium text-foreground">SOAR CV</div>
+                      <div className="text-sm font-medium text-foreground">Burro Staffing CV</div>
                       <div className="text-xs text-muted-foreground">
                         Last generated {c.cv_soar_url.startsWith("generated:") ? new Date(c.cv_soar_url.replace("generated:","")).toLocaleDateString("en-GB") : ""}
                       </div>
@@ -1687,7 +1689,7 @@ function ActivityIcon({ type }: { type: string | null }) {
   return <Sparkles className="h-3.5 w-3.5" />;
 }
 
-// ── SOAR CV Generator Modal ──────────────────────────────────────────────────
+// ── Burro Staffing CV Generator Modal ──────────────────────────────────────────────────
 
 // ── Availability types ────────────────────────────────────────────────────────
 type WeeklyAvail = {
@@ -1831,14 +1833,14 @@ function GenerateWorkerProfileModal({
     const enabledItems = WP_COMPLIANCE_ITEMS.filter((item) => enabled[item.key]);
     let complianceHtml = "";
     if (enabledItems.length === 0) {
-      complianceHtml = `<p style="color:#6b7280;font-style:italic;font-size:13px;margin:0">Compliance details available on request.</p>`;
+      complianceHtml = `<p style="color:#6B6880;font-style:italic;font-size:13px;margin:0">Compliance details available on request.</p>`;
     } else {
       complianceHtml = enabledItems.map((item) => {
         const fieldRows = item.fields.map((f) => {
           const val = fieldVals[f.key] || "—";
-          return `<tr><td style="color:#6b7280;font-size:12px;padding:3px 16px 3px 0;white-space:nowrap">${f.label}</td><td style="font-size:12px;font-weight:600;color:#1B2B4B">${val}</td></tr>`;
+          return `<tr><td style="color:#6B6880;font-size:12px;padding:3px 16px 3px 0;white-space:nowrap">${f.label}</td><td style="font-size:12px;font-weight:600;color:#111D2E">${val}</td></tr>`;
         }).join("");
-        return `<div style="margin-bottom:14px"><div style="font-size:12px;font-weight:700;color:#1B2B4B;margin-bottom:4px">${item.label}</div><table style="border-collapse:collapse">${fieldRows}</table></div>`;
+        return `<div style="margin-bottom:14px"><div style="font-size:12px;font-weight:700;color:#111D2E;margin-bottom:4px">${item.label}</div><table style="border-collapse:collapse">${fieldRows}</table></div>`;
       }).join("");
     }
 
@@ -1847,29 +1849,29 @@ function GenerateWorkerProfileModal({
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Worker Profile — ${name}</title>
 <style>
   @page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
-  .hdr{background:#1B2B4B;padding:36px 50px 28px}
+  .hdr{background:#111D2E;padding:36px 50px 28px}
   .logo{display:flex;align-items:center;gap:6px;margin-bottom:18px}
   .logo-t{color:#fff;font-size:26px;font-weight:700}
-  .logo-s{color:#2DD4BF;font-size:20px}
+  .logo-s{color:#E8653A;font-size:20px}
   .doc-title{color:#fff;font-size:17px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
   .body{padding:36px 50px}
-  .info-row{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid #e5e7eb}
-  .cname{font-size:26px;font-weight:700;color:#1B2B4B;margin:0 0 4px 0}
-  .cloc{color:#6b7280;font-size:13px;margin:0 0 14px 0}
+  .info-row{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:24px;margin-bottom:24px;border-bottom:1px solid #E8E6EF}
+  .cname{font-size:26px;font-weight:700;color:#111D2E;margin:0 0 4px 0}
+  .cloc{color:#6B6880;font-size:13px;margin:0 0 14px 0}
   .dtbl{border-collapse:collapse}
   .dtbl td{padding:3px 0;font-size:13px}
-  .dlbl{color:#6b7280;padding-right:20px;white-space:nowrap}
-  .dval{font-weight:700;color:#1B2B4B}
-  .photo{width:110px;height:130px;border:1.5px solid #d1d5db;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-  .ptxt{color:#9ca3af;font-style:italic;font-size:12px;text-align:center}
-  .sec{margin-bottom:28px;padding-bottom:28px;border-bottom:1px solid #e5e7eb}
+  .dlbl{color:#6B6880;padding-right:20px;white-space:nowrap}
+  .dval{font-weight:700;color:#111D2E}
+  .photo{width:110px;height:130px;border:1.5px solid #E8E6EF;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .ptxt{color:#6B6880;font-style:italic;font-size:12px;text-align:center}
+  .sec{margin-bottom:28px;padding-bottom:28px;border-bottom:1px solid #E8E6EF}
   .sec:last-of-type{border-bottom:none}
-  .sec-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#1B2B4B;border-bottom:2px solid #1B2B4B;padding-bottom:3px;display:inline-block;margin-bottom:12px}
-  .exp-p{font-size:13px;color:#374151;line-height:1.65;margin:0}
-  .ftr{position:fixed;bottom:28px;left:50px;right:50px;font-size:11px;color:#9ca3af;border-top:1px solid #e5e7eb;padding-top:8px}
+  .sec-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#111D2E;border-bottom:2px solid #111D2E;padding-bottom:3px;display:inline-block;margin-bottom:12px}
+  .exp-p{font-size:13px;color:#111D2E;line-height:1.65;margin:0}
+  .ftr{position:fixed;bottom:28px;left:50px;right:50px;font-size:11px;color:#6B6880;border-top:1px solid #E8E6EF;padding-top:8px}
 </style></head><body>
 <div class="hdr">
-  <div class="logo"><span class="logo-t">Soar</span><span class="logo-s">✱</span></div>
+  <div class="logo"><img src="${window.location.origin}/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png" alt="Burro Staffing" style="height:64px;object-fit:contain" /></div>
   <div class="doc-title">Worker Profile — Temporary Staff</div>
 </div>
 <div class="body">
@@ -1889,7 +1891,7 @@ function GenerateWorkerProfileModal({
 </div>
 <div class="ftr">
   <div>For any issues please call the Temp Team on 020 3100 1770, option 2</div>
-  <div>Presented by SOAR Staffing Group</div>
+  <div>Presented by Burro Staffing</div>
 </div>
 </body></html>`;
 
@@ -1918,7 +1920,7 @@ function GenerateWorkerProfileModal({
               {saving ? "Saving…" : "Save to Documents"}
             </button>
             <button onClick={downloadPDF} disabled={generating}
-              className="h-9 px-4 rounded-full bg-[#1B2B4B] text-white text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-50 shadow-sm">
+              className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-50 shadow-sm">
               <FileText className="h-3.5 w-3.5" /> Download PDF
             </button>
             <button onClick={onClose}
@@ -1932,22 +1934,21 @@ function GenerateWorkerProfileModal({
         <div className="overflow-y-auto flex-1 p-6 space-y-6">
           {/* Document preview strip */}
           <div className="rounded-xl overflow-hidden border">
-            <div className="bg-[#1B2B4B] px-6 py-5">
+            <div className="bg-navy px-6 py-5">
               <div className="flex items-center gap-1.5 mb-3">
-                <span className="text-white font-bold text-xl">Soar</span>
-                <span className="text-teal-400 text-lg">✱</span>
+                <img src="/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png" alt="Burro Staffing" className="h-16 object-contain" />
               </div>
               <div className="text-white font-bold text-sm tracking-wider uppercase">Worker Profile — Temporary Staff</div>
             </div>
             <div className="bg-white px-6 py-4 flex justify-between items-start border-b">
               <div>
-                <div className="text-lg font-bold" style={{color:"#1B2B4B"}}>{name}</div>
-                <div className="text-sm" style={{color:"#6b7280"}}>{candidate.town}</div>
+                <div className="text-lg font-bold" style={{color:"#111D2E"}}>{name}</div>
+                <div className="text-sm" style={{color:"#6B6880"}}>{candidate.town}</div>
                 {candidate.phone && (
-                  <div className="text-xs mt-1" style={{color:"#6b7280"}}>Contact: <span style={{fontWeight:600,color:"#1B2B4B"}}>{candidate.phone}</span></div>
+                  <div className="text-xs mt-1" style={{color:"#6B6880"}}>Contact: <span style={{fontWeight:600,color:"#111D2E"}}>{candidate.phone}</span></div>
                 )}
                 {candidate.qualification_level && (
-                  <div className="text-xs" style={{color:"#6b7280"}}>Qualification: <span style={{fontWeight:600,color:"#1B2B4B"}}>{fmtQual(candidate.qualification_level)}</span></div>
+                  <div className="text-xs" style={{color:"#6B6880"}}>Qualification: <span style={{fontWeight:600,color:"#111D2E"}}>{fmtQual(candidate.qualification_level)}</span></div>
                 )}
               </div>
               <div className="h-[72px] w-[60px] border border-gray-200 flex items-center justify-center flex-shrink-0">
@@ -1959,7 +1960,7 @@ function GenerateWorkerProfileModal({
           {/* Compliance */}
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="font-bold text-xs uppercase tracking-widest border-b-2 border-[#1B2B4B] pb-0.5" style={{color:"#1B2B4B"}}>Compliance</span>
+              <span className="font-bold text-xs uppercase tracking-widest border-b-2 border-navy pb-0.5" style={{color:"#111D2E"}}>Compliance</span>
             </div>
             <p className="text-xs text-muted-foreground mb-3">Only items toggled on will appear in the final PDF.</p>
             <div className="space-y-2">
@@ -1987,7 +1988,7 @@ function GenerateWorkerProfileModal({
 
           {/* Experience */}
           <div>
-            <span className="font-bold text-xs uppercase tracking-widest border-b-2 border-[#1B2B4B] pb-0.5 inline-block mb-3" style={{color:"#1B2B4B"}}>Experience</span>
+            <span className="font-bold text-xs uppercase tracking-widest border-b-2 border-navy pb-0.5 inline-block mb-3" style={{color:"#111D2E"}}>Experience</span>
             {generating ? (
               <div className="h-28 rounded-xl bg-muted/40 flex items-center justify-center text-sm text-muted-foreground animate-pulse">
                 Generating experience summary…
@@ -2001,7 +2002,7 @@ function GenerateWorkerProfileModal({
           {/* Footer preview */}
           <div className="border-t pt-3 text-xs text-muted-foreground">
             <div>For any issues please call the Temp Team on 020 3100 1770, option 2</div>
-            <div>Presented by SOAR Staffing Group</div>
+            <div>Presented by Burro Staffing</div>
           </div>
         </div>
       </div>
@@ -2089,7 +2090,7 @@ function GenerateCVModal({ open, onClose, candidate }: {
             <strong style="font-size:14px">${e.role}</strong>
             <span style="color:#888;font-size:13px">${e.dateTo || "Present"}</span>
           </div>
-          <div style="color:#0E9E8E;font-style:italic;font-size:13px;margin-bottom:8px">${e.company}</div>
+          <div style="color:#E8653A;font-style:italic;font-size:13px;margin-bottom:8px">${e.company}</div>
           <p style="margin:0;font-size:13px;line-height:1.6;color:#444">${e.description}</p>
         </div>`).join("");
 
@@ -2098,26 +2099,23 @@ function GenerateCVModal({ open, onClose, candidate }: {
     const filteredSkills = skills.filter(Boolean);
     const skillsHtml = filteredSkills.map((s) => `<li style="font-size:13px;margin-left:20px;padding:3px 0;break-inside:avoid">${s}</li>`).join("");
 
-    const logoSvg = `<svg width="100" height="32" viewBox="0 0 120 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <text x="0" y="28" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="30" font-weight="800" fill="white">Soar</text>
-      <text x="96" y="12" font-family="-apple-system,BlinkMacSystemFont,sans-serif" font-size="16" fill="#2DD4BF">✳</text>
-    </svg>`;
+    const logoSvg = `<img src="${window.location.origin}/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png" alt="Burro Staffing" style="height:64px;object-fit:contain" />`;
 
-    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>SOAR CV – ${name}</title>
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Burro Staffing CV – ${name}</title>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color:#333; background:#fff; }
-.header { background:#1B2B4B; padding:44px 60px 36px; color:white; }
+.header { background:#111D2E; padding:44px 60px 36px; color:white; }
 .logo { margin-bottom:28px; }
 .cname { font-size:46px; font-weight:800; letter-spacing:-1px; margin-bottom:6px; }
 .meta { display:flex; justify-content:space-between; align-items:flex-end; margin-top:4px; }
 .meta-left { font-size:15px; opacity:0.9; line-height:1.9; }
-.pill { background:#2DD4BF; color:#1B2B4B; padding:9px 22px; border-radius:50px; font-weight:700; font-size:14px; }
+.pill { background:#E8653A; color:#111D2E; padding:9px 22px; border-radius:50px; font-weight:700; font-size:14px; }
 .body { padding:44px 60px; }
 .sec { margin-bottom:32px; }
-.sec-title { font-size:12px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#1B2B4B; border-bottom:2.5px solid #2DD4BF; padding-bottom:5px; margin-bottom:14px; }
+.sec-title { font-size:12px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#111D2E; border-bottom:2.5px solid #E8653A; padding-bottom:5px; margin-bottom:14px; }
 p { font-size:13px; line-height:1.7; color:#444; }
-.avail { color:#0E9E8E; font-style:italic; font-size:13px; line-height:1.6; margin-top:14px; }
+.avail { color:#E8653A; font-style:italic; font-size:13px; line-height:1.6; margin-top:14px; }
 .skills-grid { columns:2; column-gap:40px; }
 .footer { border-top:1px solid #e5e5e5; margin:0 60px; padding:16px 0; font-size:11px; color:#aaa; }
 @media print { body { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
@@ -2136,7 +2134,7 @@ p { font-size:13px; line-height:1.7; color:#444; }
   ${qualHtml ? `<div class="sec"><div class="sec-title">Qualifications</div><ul>${qualHtml}</ul></div>` : ""}
   ${skillsHtml ? `<div class="sec"><div class="sec-title">Key Skills</div><ul class="skills-grid">${skillsHtml}</ul></div>` : ""}
 </div>
-<div class="footer">Presented by SOAR Staffing Group · soarrecruitment.co.uk</div>
+<div class="footer">Presented by Burro Staffing · burrostaffing.co.uk</div>
 </body></html>`;
 
     const win = window.open("", "_blank");
@@ -2145,7 +2143,7 @@ p { font-size:13px; line-height:1.7; color:#444; }
 
   const saveCV = async () => {
     setSaving(true);
-    const fileName = `SOAR_CV_${name.replace(/\s+/g, "_")}.pdf`;
+    const fileName = `Burro_CV_${name.replace(/\s+/g, "_")}.pdf`;
     try {
       await supabase.from("candidate_documents").insert({
         candidate_id: candidate.id,
@@ -2185,7 +2183,7 @@ p { font-size:13px; line-height:1.7; color:#444; }
       <div className="bg-background rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Modal header */}
         <div className="flex items-center justify-between px-6 py-4 border-b shrink-0">
-          <h2 className="font-semibold text-base">SOAR CV Preview</h2>
+          <h2 className="font-semibold text-base">Burro Staffing CV Preview</h2>
           <div className="flex items-center gap-2">
             <button onClick={runAI} disabled={generating}
               className="h-9 px-4 rounded-full border border-gray-300 bg-white text-gray-700 text-xs font-medium inline-flex items-center gap-1.5 hover:bg-gray-50 disabled:opacity-50 shadow-sm">
@@ -2198,7 +2196,7 @@ p { font-size:13px; line-height:1.7; color:#444; }
               {saving ? "Saving…" : "Save"}
             </button>
             <button onClick={downloadAndSave} disabled={generating}
-              className="h-9 px-4 rounded-full bg-[#1B2B4B] text-white text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-50 shadow-sm">
+              className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-50 shadow-sm">
               <FileText className="h-3.5 w-3.5" /> Download PDF
             </button>
             <button onClick={onClose} className="h-9 px-4 rounded-full border border-gray-300 bg-white text-gray-700 text-xs font-medium hover:bg-gray-50 shadow-sm">Close</button>
@@ -2208,10 +2206,9 @@ p { font-size:13px; line-height:1.7; color:#444; }
         {/* Scrollable content */}
         <div className="overflow-y-auto flex-1">
           {/* CV Header preview */}
-          <div className="bg-[#1B2B4B] text-white px-8 py-8">
+          <div className="bg-primary text-primary-foreground px-8 py-8">
             <div className="mb-6">
-              <span className="text-2xl font-black tracking-tight">Soar</span>
-              <span className="text-teal text-lg ml-0.5">✳</span>
+              <img src="/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png" alt="Burro Staffing" className="h-16 object-contain" />
             </div>
             <div className="text-3xl font-bold mb-2">{name}</div>
             <div className="flex items-end justify-between gap-4">
@@ -2220,7 +2217,7 @@ p { font-size:13px; line-height:1.7; color:#444; }
                 <div>{currentRole}</div>
               </div>
               {qualification && (
-                <div className="bg-teal text-[#1B2B4B] text-xs font-bold px-4 py-2 rounded-full shrink-0">
+                <div className="bg-teal text-navy text-xs font-bold px-4 py-2 rounded-full shrink-0">
                   {qualification}
                 </div>
               )}
@@ -2244,10 +2241,10 @@ p { font-size:13px; line-height:1.7; color:#444; }
                   placeholder="Profile summary will be generated automatically…"
                   className="w-full text-sm rounded-xl border px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal/40 resize-none leading-relaxed" style={{color:"#1a1a1a",background:"#fff"}} />
                 <div className="mt-2">
-                  <label className="text-xs font-medium text-[#0E9E8E] block mb-1">Availability &amp; Preferences</label>
+                  <label className="text-xs font-medium text-primary block mb-1">Availability &amp; Preferences</label>
                   <input value={availability} onChange={(e) => setAvailability(e.target.value)}
                     placeholder="e.g. Seeking a full-time nursery role in South London"
-                    className="w-full text-sm rounded-xl border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal/40 italic text-[#0E9E8E] placeholder:not-italic placeholder:text-muted-foreground" />
+                    className="w-full text-sm rounded-xl border px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal/40 italic text-primary placeholder:not-italic placeholder:text-muted-foreground" />
                 </div>
               </CvSection>
 
@@ -2318,7 +2315,7 @@ p { font-size:13px; line-height:1.7; color:#444; }
 function CvSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="text-xs font-bold uppercase tracking-widest text-[#1B2B4B] border-b-2 border-teal pb-1.5 mb-4">{title}</h3>
+      <h3 className="text-xs font-bold uppercase tracking-widest text-navy border-b-2 border-teal pb-1.5 mb-4">{title}</h3>
       {children}
     </div>
   );
@@ -2423,7 +2420,7 @@ function MessagesTab({ candidateId, candidatePhone, isTemp }: { candidateId: str
         )}
         {messages.map(msg => (
           <div key={msg.id} className={`flex ${msg.direction === "outbound" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ${msg.direction === "outbound" ? "bg-navy text-white rounded-br-sm" : "bg-white border border-gray-100 text-gray-900 rounded-bl-sm shadow-sm"}`}>
+            <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ${msg.direction === "outbound" ? "bg-primary text-primary-foreground rounded-br-sm" : "bg-white border border-gray-100 text-gray-900 rounded-bl-sm shadow-sm"}`}>
               <p className="leading-relaxed">{msg.content}</p>
               <div className={`flex items-center gap-1.5 mt-1.5 ${msg.direction === "outbound" ? "justify-end" : "justify-start"}`}>
                 <span className={`text-[10px] ${msg.direction === "outbound" ? "text-white/50" : "text-gray-400"}`}>{fmtTime(msg.created_at)}</span>
@@ -2552,7 +2549,7 @@ function PermNotesTab({ candidate, onSave }: { candidate: any; onSave: (patch: a
         {editing ? (
           <div className="flex gap-2">
             <button onClick={() => setEditing(false)} className="h-8 px-4 rounded-full border text-xs font-medium hover:bg-muted">Cancel</button>
-            <button onClick={save} className="h-8 px-4 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90">Save</button>
+            <button onClick={save} className="h-8 px-4 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:opacity-90">Save</button>
           </div>
         ) : (
           <button onClick={startEdit} className="h-8 px-4 rounded-full border text-xs font-medium hover:bg-muted">Edit</button>
@@ -3114,7 +3111,7 @@ function ReferenceRow({
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">AI Review</h4>
               <button
                 onClick={runAI} disabled={busy === "run_ai_review" || (!r.document_path && !r.response_submitted_at)}
-                className="text-xs font-medium px-3 py-1 rounded-lg bg-navy text-white hover:bg-navy/90 disabled:opacity-50"
+                className="text-xs font-medium px-3 py-1 rounded-lg bg-primary text-primary-foreground hover:bg-brand-hover disabled:opacity-50"
               >
                 {busy === "run_ai_review" ? "Reviewing…" : r.ai_review_status === "complete" ? "Re-run AI review" : "Run AI review"}
               </button>

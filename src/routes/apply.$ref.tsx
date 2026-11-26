@@ -1,9 +1,11 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { MapPin, Clock, GraduationCap, Building2, ChevronLeft, Upload, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/apply/$ref")({
+  head: () => brandHead("Job Application"),
   component: JobApplyPage,
 });
 
@@ -118,13 +120,13 @@ export default function JobApplyPage() {
   };
 
   if (loading) return (
-    <div className="min-h-screen bg-[#f8f9fc] flex items-center justify-center">
+    <div className="min-h-screen bg-background flex items-center justify-center">
       <Loader2 className="h-6 w-6 animate-spin text-teal-500" />
     </div>
   );
 
   if (notFound) return (
-    <div className="min-h-screen bg-[#f8f9fc] flex flex-col items-center justify-center gap-4 text-center px-4">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 text-center px-4">
       <h1 className="text-2xl font-bold text-slate-900">Role not found</h1>
       <p className="text-slate-500">This role may have been filled or the link has expired.</p>
       <Link to="/apply" className="text-teal-600 hover:underline text-sm">Browse all roles →</Link>
@@ -132,7 +134,7 @@ export default function JobApplyPage() {
   );
 
   if (submitted) return (
-    <div className="min-h-screen bg-[#f8f9fc] flex flex-col items-center justify-center gap-5 text-center px-4">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-5 text-center px-4">
       <div className="w-16 h-16 rounded-full bg-teal-50 flex items-center justify-center">
         <CheckCircle2 className="h-8 w-8 text-teal-500" />
       </div>
@@ -145,25 +147,25 @@ export default function JobApplyPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#f8f9fc]">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-[#0a1628] text-white">
+      <header className="bg-navy text-navy-foreground">
         <div className="max-w-3xl mx-auto px-4 py-6">
-          <Link to="/apply" className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white text-sm mb-5 transition-colors">
+          <Link to="/apply" className="inline-flex items-center gap-1.5 text-brand-accent hover:text-white text-sm mb-5 transition-colors">
             <ChevronLeft className="h-4 w-4" /> All roles
           </Link>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-mono text-slate-400">{job!.job_reference}</span>
+            <span className="text-[10px] font-mono text-brand-accent">{job!.job_reference}</span>
             {job!.room && <span className="text-xs bg-teal-400/20 text-teal-300 rounded-full px-2.5 py-0.5">{job!.room}</span>}
           </div>
           <h1 className="text-2xl font-bold mb-1">{job!.title}</h1>
           {job!.clients && (
-            <div className="flex items-center gap-1.5 text-slate-300 text-sm">
+            <div className="flex items-center gap-1.5 text-brand-accent text-sm">
               <Building2 className="h-3.5 w-3.5" />
               {job!.clients.name}{job!.clients.town ? ` · ${job!.clients.town}` : ""}
             </div>
           )}
-          <div className="flex flex-wrap gap-4 mt-4 text-sm text-slate-300">
+          <div className="flex flex-wrap gap-4 mt-4 text-sm text-brand-accent">
             {fmtSalary(job!.salary_min, job!.salary_max) && (
               <span className="text-teal-300 font-semibold">{fmtSalary(job!.salary_min, job!.salary_max)}</span>
             )}
@@ -242,17 +244,17 @@ export default function JobApplyPage() {
               )}
 
               <button type="submit" disabled={submitting}
-                className="w-full py-3 rounded-xl bg-[#0a1628] text-white text-sm font-semibold hover:bg-teal-600 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
+                className="w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-teal-600 transition-colors disabled:opacity-60 flex items-center justify-center gap-2">
                 {submitting ? <><Loader2 className="h-4 w-4 animate-spin" /> Submitting…</> : "Submit application"}
               </button>
-              <p className="text-[10px] text-slate-400 text-center">By applying you agree to SOAR Recruitment processing your data for recruitment purposes.</p>
+              <p className="text-[10px] text-slate-400 text-center">By applying you agree to Burro Staffing processing your data for recruitment purposes.</p>
             </form>
           </div>
         </div>
       </div>
 
       <footer className="text-center py-8 text-xs text-slate-400">
-        © {new Date().getFullYear()} SOAR Recruitment
+        © {new Date().getFullYear()} Burro Staffing
       </footer>
     </div>
   );

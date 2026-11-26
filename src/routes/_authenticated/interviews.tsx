@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +27,7 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/interviews")({
+  head: () => brandHead("Interviews"),
   component: Page,
 });
 

@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -5,6 +6,7 @@ import { toast } from "sonner";
 import { ChevronLeft, AlertTriangle, CheckCircle2, Download, FileText, User, Building2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/timesheets/$id")({
+  head: () => brandHead("Timesheet Details"),
   component: TimesheetDetailPage,
 });
 
@@ -33,14 +35,14 @@ const STATUS_CONFIG: Record<string, { label: string; colour: string }> = {
   in_progress:       { label: "Not Complete",      colour: "bg-slate-100 text-slate-600" },
   ready_to_review:   { label: "Ready to review",   colour: "bg-orange-50 text-orange-700" },
   awaiting_manager:  { label: "Awaiting Manager",  colour: "bg-amber-50 text-amber-700" },
-  submitted_to_soar: { label: "Submitted to SOAR", colour: "bg-purple-50 text-purple-700" },
+  submitted_to_soar: { label: "Submitted to Burro Staffing", colour: "bg-purple-50 text-purple-700" },
   approved:          { label: "Approved",           colour: "bg-teal-50 text-teal-700" },
   paid:              { label: "Paid",               colour: "bg-green-50 text-green-700" },
 };
 
 const SHIFT_STATUS_CONFIG: Record<string, { label: string; colour: string }> = {
   confirmed:         { label: "Checked in",        colour: "bg-teal-50 text-teal-700" },
-  submitted_to_soar: { label: "Submitted to SOAR", colour: "bg-purple-50 text-purple-700" },
+  submitted_to_soar: { label: "Submitted to Burro Staffing", colour: "bg-purple-50 text-purple-700" },
   awaiting_manager:  { label: "Awaiting Manager",  colour: "bg-amber-50 text-amber-700" },
   approved:          { label: "Approved",           colour: "bg-teal-50 text-teal-700" },
   paid:              { label: "Paid",               colour: "bg-green-50 text-green-700" },
@@ -73,55 +75,55 @@ function printTimesheetPDF(sub: Submission, shifts: Shift[]) {
   const weekLabel = new Date(sub.week_ending).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
   const shiftRows = shifts.map(s => `
-    <tr style="${s.hours_discrepancy_flagged ? "background:#fffbeb;" : ""}">
-      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;">${fmtDate(s.shift_date)}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;">${fmtTime(s.scheduled_start)}–${fmtTime(s.scheduled_end)}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;${s.hours_discrepancy_flagged ? "color:#b45309;font-weight:600;" : ""}">${fmtTime(s.submitted_start)}–${fmtTime(s.submitted_end)}${s.hours_discrepancy_flagged ? " ⚠" : ""}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;">${fmtTime(s.check_in)} / ${fmtTime(s.check_out)}</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#64748b;">${s.break_minutes}m</td>
-      <td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;">${calcHours(s.submitted_start, s.submitted_end, s.break_minutes) ?? "—"}h</td>
+    <tr style="${s.hours_discrepancy_flagged ? "background:#FEFACF;" : ""}">
+      <td style="padding:8px 12px;border-bottom:1px solid #E8E6EF;">${fmtDate(s.shift_date)}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #E8E6EF;color:#6B6880;">${fmtTime(s.scheduled_start)}–${fmtTime(s.scheduled_end)}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #E8E6EF;${s.hours_discrepancy_flagged ? "color:#4A1B6D;font-weight:600;" : ""}">${fmtTime(s.submitted_start)}–${fmtTime(s.submitted_end)}${s.hours_discrepancy_flagged ? " ⚠" : ""}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #E8E6EF;color:#6B6880;">${fmtTime(s.check_in)} / ${fmtTime(s.check_out)}</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #E8E6EF;color:#6B6880;">${s.break_minutes}m</td>
+      <td style="padding:8px 12px;border-bottom:1px solid #E8E6EF;font-weight:600;">${calcHours(s.submitted_start, s.submitted_end, s.break_minutes) ?? "—"}h</td>
     </tr>
   `).join("");
 
   const candSig = sub.candidate_signature
-    ? `<div style="margin-top:24px;padding:16px;border:1px solid #e2e8f0;border-radius:8px;">
-        <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;margin:0 0 8px;">Candidate Signature</p>
+    ? `<div style="margin-top:24px;padding:16px;border:1px solid #E8E6EF;border-radius:8px;">
+        <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#6B6880;margin:0 0 8px;">Candidate Signature</p>
         <img src="${sub.candidate_signature}" style="max-height:60px;" />
-        ${sub.candidate_signed_at ? `<p style="font-size:11px;color:#94a3b8;margin:4px 0 0;">${new Date(sub.candidate_signed_at).toLocaleString("en-GB")}</p>` : ""}
+        ${sub.candidate_signed_at ? `<p style="font-size:11px;color:#6B6880;margin:4px 0 0;">${new Date(sub.candidate_signed_at).toLocaleString("en-GB")}</p>` : ""}
       </div>` : "";
 
   const mgrSig = sub.manager_signature
-    ? `<div style="margin-top:24px;padding:16px;border:1px solid #e2e8f0;border-radius:8px;">
-        <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#94a3b8;margin:0 0 8px;">Manager Signature</p>
+    ? `<div style="margin-top:24px;padding:16px;border:1px solid #E8E6EF;border-radius:8px;">
+        <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#6B6880;margin:0 0 8px;">Manager Signature</p>
         <img src="${sub.manager_signature}" style="max-height:60px;" />
         <p style="font-size:12px;font-weight:500;margin:4px 0 0;">${sub.manager_name ?? ""}${sub.manager_position ? ` · ${sub.manager_position}` : ""}</p>
-        ${sub.manager_signed_at ? `<p style="font-size:11px;color:#94a3b8;margin:2px 0 0;">${new Date(sub.manager_signed_at).toLocaleString("en-GB")}</p>` : ""}
+        ${sub.manager_signed_at ? `<p style="font-size:11px;color:#6B6880;margin:2px 0 0;">${new Date(sub.manager_signed_at).toLocaleString("en-GB")}</p>` : ""}
       </div>` : "";
 
   const html = `<!DOCTYPE html><html><head>
     <title>Timesheet – ${candidateName} – ${weekLabel}</title>
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; color: #1e293b; padding: 32px; }
+      body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; color: #111D2E; padding: 32px; }
       @media print { body { padding: 16px; } }
-      .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 20px; border-bottom: 2px solid #0f172a; margin-bottom: 24px; }
-      .brand { font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: -0.5px; }
-      .brand span { color: #14b8a6; }
+      .header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 20px; border-bottom: 2px solid #111D2E; margin-bottom: 24px; }
+      .brand { font-size: 20px; font-weight: 800; color: #111D2E; letter-spacing: -0.5px; }
+      .brand span { color: #E8653A; }
       table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-      th { text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; border-bottom: 2px solid #e2e8f0; }
+      th { text-align: left; padding: 8px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #6B6880; border-bottom: 2px solid #E8E6EF; }
     </style>
   </head><body>
     <div class="header">
-      <div style="display:flex;align-items:center;gap:10px"><img src="https://ltpsljknjenpomsxixlx.supabase.co/storage/v1/object/public/brand/Logo-blue.png" style="height:36px;object-fit:contain;" alt="Soar Recruitment" /><div style="font-size:11px;color:#94a3b8;margin-top:2px;">Timesheet Record</div></div>
-      <div style="text-align:right;"><div style="font-size:18px;font-weight:700;">${sub.total_submitted_hours ?? "—"}h</div><div style="font-size:11px;color:#94a3b8;">Total hours</div></div>
+      <div style="display:flex;align-items:center;gap:10px"><img src="https://burro-crm.lovable.app/__l5e/assets-v1/17dcaf03-8f6b-4a37-a64d-e5d9d8a773c0/burro-logo-dark.png" style="height:36px;object-fit:contain;" alt="Burro Staffing" /><div style="font-size:11px;color:#6B6880;margin-top:2px;">Timesheet Record</div></div>
+      <div style="text-align:right;"><div style="font-size:18px;font-weight:700;">${sub.total_submitted_hours ?? "—"}h</div><div style="font-size:11px;color:#6B6880;">Total hours</div></div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px;">
-      <div><div style="font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Candidate</div><div style="font-weight:600;margin-top:2px;">${candidateName}</div></div>
-      <div><div style="font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Client</div><div style="font-weight:600;margin-top:2px;">${sub.clients?.company_name ?? "—"}</div></div>
-      <div><div style="font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Week ending</div><div style="font-weight:600;margin-top:2px;">${weekLabel}</div></div>
-      <div><div style="font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Role</div><div style="margin-top:2px;">${sub.role ?? "—"}</div></div>
-      <div><div style="font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Reference</div><div style="margin-top:2px;font-family:monospace;font-size:11px;">${sub.booking_reference ?? "—"}</div></div>
-      <div><div style="font-size:11px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Status</div><div style="margin-top:2px;">${STATUS_CONFIG[sub.status]?.label ?? sub.status}</div></div>
+      <div><div style="font-size:11px;color:#6B6880;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Candidate</div><div style="font-weight:600;margin-top:2px;">${candidateName}</div></div>
+      <div><div style="font-size:11px;color:#6B6880;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Client</div><div style="font-weight:600;margin-top:2px;">${sub.clients?.company_name ?? "—"}</div></div>
+      <div><div style="font-size:11px;color:#6B6880;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Week ending</div><div style="font-weight:600;margin-top:2px;">${weekLabel}</div></div>
+      <div><div style="font-size:11px;color:#6B6880;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Role</div><div style="margin-top:2px;">${sub.role ?? "—"}</div></div>
+      <div><div style="font-size:11px;color:#6B6880;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Reference</div><div style="margin-top:2px;font-family:monospace;font-size:11px;">${sub.booking_reference ?? "—"}</div></div>
+      <div><div style="font-size:11px;color:#6B6880;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Status</div><div style="margin-top:2px;">${STATUS_CONFIG[sub.status]?.label ?? sub.status}</div></div>
     </div>
     <table>
       <thead><tr>
@@ -132,8 +134,8 @@ function printTimesheetPDF(sub: Submission, shifts: Shift[]) {
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
       ${candSig}${mgrSig}
     </div>
-    <div style="margin-top:32px;padding-top:16px;border-top:1px solid #e2e8f0;font-size:10px;color:#94a3b8;text-align:center;">
-      Generated ${new Date().toLocaleString("en-GB")} · SOAR Recruitment · hello@soarrecruitment.co.uk
+    <div style="margin-top:32px;padding-top:16px;border-top:1px solid #E8E6EF;font-size:10px;color:#6B6880;text-align:center;">
+      Generated ${new Date().toLocaleString("en-GB")} · Burro Staffing · hello@burrostaffing.co.uk
     </div>
   </body></html>`;
 
@@ -404,7 +406,7 @@ export default function TimesheetDetailPage() {
               });
               setNoteText(""); load();
             }}
-            className="h-9 px-4 rounded-lg bg-navy text-white text-xs font-medium hover:opacity-90 transition-opacity">
+            className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity">
             Save note
           </button>
         </div>

@@ -17,7 +17,7 @@ serve(async (req) => {
       max_tokens: 1500,
       messages: [{
         role: "user",
-        content: `You are writing a professional CV for a childcare/early years recruitment agency called SOAR Staffing Group.
+        content: `You are writing a professional CV for a childcare/early years recruitment agency called Burro Staffing.
 
 Candidate details:
 - Name: ${first_name} ${last_name}

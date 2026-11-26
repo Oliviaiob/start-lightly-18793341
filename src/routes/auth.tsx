@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
+  head: () => brandHead("Sign in"),
   ssr: false,
   component: AuthPage,
 });
@@ -78,12 +80,12 @@ function AuthPage() {
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <img
-            src="https://ltpsljknjenpomsxixlx.supabase.co/storage/v1/object/public/brand/Logo-blue.png"
-            alt="Soar Recruitment"
-            className="h-12 mx-auto mb-2 object-contain"
-          />
-          <p className="text-sm text-muted-foreground mt-1">Sign in to your CRM</p>
+          <div className="bg-navy rounded-lg py-4 mb-4"><img
+            src="/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png"
+            alt="Burro Staffing"
+            className="h-28 w-full mx-auto object-contain"
+          /></div>
+          <p className="text-sm text-muted-foreground mt-1">Bringing the right people into every child's world.</p>
         </div>
         <Card className="p-6">
           <Tabs defaultValue="signin">

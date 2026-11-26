@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +27,7 @@ import { toast } from "sonner";
 import { useScope } from "@/contexts/scope-context";
 
 export const Route = createFileRoute("/_authenticated/clients/$id")({
+  head: () => brandHead("Client Details"),
   component: Page,
 });
 
@@ -162,7 +164,7 @@ function BranchModal({ open, clientId, branch, onClose, onSaved }: {
         <div className="flex justify-end gap-3 mt-4">
           <button onClick={onClose} className="h-10 px-5 rounded-full border text-sm font-medium hover:bg-muted">Cancel</button>
           <button onClick={save} disabled={saving}
-            className="h-10 px-5 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">
+            className="h-10 px-5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
             {saving ? "Saving…" : "Save branch"}
           </button>
         </div>
@@ -292,7 +294,7 @@ function Page() {
     <div className="max-w-[1400px] mx-auto space-y-5 pt-2">
 
       {/* ── Header ── */}
-      <div className="rounded-2xl bg-navy text-white px-6 py-5 flex items-start justify-between">
+      <div className="rounded-2xl bg-primary text-primary-foreground px-6 py-5 flex items-start justify-between">
         <div className="flex items-center gap-4">
           <div className="h-12 w-12 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0">
             <Building2 className="h-6 w-6 text-white" />
@@ -521,7 +523,7 @@ function Page() {
                   <div className="col-span-2 p-3 rounded-xl bg-muted/40 space-y-3">
                     <label className="flex items-center gap-2.5 cursor-pointer">
                       <input type="checkbox" checked={draft.tob_signed ?? false} onChange={(e) => setD("tob_signed", e.target.checked)}
-                        className="h-4 w-4 rounded accent-[#1B2B4B]" />
+                        className="h-4 w-4 rounded accent-navy" />
                       <span className="text-sm font-medium">Terms of Business signed</span>
                     </label>
                     {draft.tob_signed && (
@@ -558,7 +560,7 @@ function Page() {
                     className="w-full text-sm bg-muted/40 rounded-xl p-3 border-transparent focus:outline-none focus:ring-2 focus:ring-teal/40 resize-none" />
                   <div className="flex gap-2">
                     <button onClick={() => logActivity("note", noteText)}
-                      className="h-8 px-4 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90">Save note</button>
+                      className="h-8 px-4 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:opacity-90">Save note</button>
                     <button onClick={() => { setLoggingNote(false); setNoteText(""); }}
                       className="h-8 px-4 rounded-full border text-xs font-medium hover:bg-muted">Cancel</button>
                   </div>
@@ -577,7 +579,7 @@ function Page() {
                     className="w-full text-sm bg-muted/40 rounded-xl p-3 border-transparent focus:outline-none focus:ring-2 focus:ring-teal/40 resize-none" />
                   <div className="flex gap-2">
                     <button onClick={() => logActivity("call_logged", callText)}
-                      className="h-8 px-4 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90">Log call</button>
+                      className="h-8 px-4 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:opacity-90">Log call</button>
                     <button onClick={() => { setLoggingCall(false); setCallText(""); }}
                       className="h-8 px-4 rounded-full border text-xs font-medium hover:bg-muted">Cancel</button>
                   </div>

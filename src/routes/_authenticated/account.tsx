@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { UserCircle2, Save } from "lucide-react";
@@ -9,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/account")({
+  head: () => brandHead("Account"),
   component: Page,
 });
 
@@ -109,7 +111,7 @@ function Page() {
               <button
                 onClick={save}
                 disabled={saving}
-                className="h-10 px-4 rounded-lg bg-navy text-navy-foreground text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40 inline-flex items-center gap-2"
+                className="h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40 inline-flex items-center gap-2"
               >
                 <Save className="h-3.5 w-3.5" />
                 {saving ? "Saving…" : "Save changes"}

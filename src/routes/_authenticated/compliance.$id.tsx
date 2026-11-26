@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useRef, Fragment } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +13,7 @@ import { toast } from "sonner";
 import { WorkflowPanel, type WorkflowStateData, type WorkflowActivityData, type ActionOwner, type DerivedWorkflowState } from "@/components/workflow-panel";
 
 export const Route = createFileRoute("/_authenticated/compliance/$id")({
+  head: () => brandHead("Candidate Compliance"),
   component: Page,
 });
 
@@ -350,7 +352,7 @@ function ChecklistSection({
                   Document uploaded — run AI check to extract and verify details
                 </div>
                 <button onClick={onRecheck}
-                  className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-navy text-white text-[10px] font-medium hover:opacity-90 transition-colors">
+                  className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-primary text-primary-foreground text-[10px] font-medium hover:opacity-90 transition-colors">
                   <Sparkles className="h-3 w-3" /> Run AI Check
                 </button>
               </div>
@@ -1344,7 +1346,7 @@ function Page() {
             <span className="text-xs text-muted-foreground">{p.done} / {p.total} complete</span>
             <button
               onClick={() => batchInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-navy text-white text-[11px] font-medium hover:opacity-90 transition-colors"
+              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-primary text-primary-foreground text-[11px] font-medium hover:opacity-90 transition-colors"
             >
               <Layers className="h-3 w-3" /> Batch Upload
             </button>
@@ -1567,7 +1569,7 @@ function Page() {
                     <button
                       onClick={processBatch}
                       disabled={batchItems.some(i => i.status === 'conflict' && i.conflictAction === null)}
-                      className="inline-flex items-center gap-1.5 h-8 px-4 rounded-lg bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="inline-flex items-center gap-1.5 h-8 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       Upload {batchItems.filter(i => i.status === 'ready' || (i.status === 'conflict' && i.conflictAction === 'replace')).length} document(s)
@@ -1624,7 +1626,7 @@ function Page() {
               )}
               <button
                 onClick={sendOnboardingEmail}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-navy text-white text-xs font-medium hover:opacity-90 transition-colors">
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-colors">
                 <Mail className="h-3.5 w-3.5" />
                 {candidate.onboarding_email_sent_at ? "Resend" : "Send Onboarding Email"}
               </button>
@@ -1639,7 +1641,7 @@ function Page() {
                 <div className="flex items-center gap-1.5 mt-1">
                   <Link2 className="h-3 w-3 text-muted-foreground/60 flex-shrink-0" />
                   <span className="text-xs text-muted-foreground truncate max-w-[340px]">
-                    https://soar-recruitment.lovable.app/bank-details/{candidate.bank_details_token}
+                    https://burro-crm.lovable.app/bank-details/{candidate.bank_details_token}
                   </span>
                 </div>
               ) : (
@@ -1656,7 +1658,7 @@ function Page() {
                 <button
                   onClick={() => {
                     navigator.clipboard.writeText(
-                      `https://soar-recruitment.lovable.app/bank-details/${candidate.bank_details_token}`
+                      `https://burro-crm.lovable.app/bank-details/${candidate.bank_details_token}`
                     );
                     toast.success("Link copied");
                   }}
@@ -2116,7 +2118,7 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
               <div className="flex gap-2">
                 {(["work", "character"] as const).map(t => (
                   <button key={t} onClick={() => set("ref_type", t)}
-                    className={`h-7 px-3 rounded-lg border text-xs font-medium transition-colors ${form.ref_type === t ? "bg-[#1B2B4B] text-white border-[#1B2B4B]" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}>
+                    className={`h-7 px-3 rounded-lg border text-xs font-medium transition-colors ${form.ref_type === t ? "bg-primary text-primary-foreground border-navy" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}>
                     {t === "work" ? "Work / Professional" : "Character"}
                   </button>
                 ))}
@@ -2147,7 +2149,7 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
           </div>
           <div className="flex justify-end">
             <button onClick={save} disabled={saving}
-              className="h-8 px-4 rounded-lg bg-[#2DD4BF] text-[#1B2B4B] text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity">
+              className="h-8 px-4 rounded-lg bg-primary text-navy text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity">
               {saving ? "Saving…" : "Save Referee"}
             </button>
           </div>
@@ -2375,7 +2377,7 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
                     <button
                       onClick={() => sendUpdateEmail(ref.id)}
                       disabled={emailSending}
-                      className="h-8 px-4 rounded-lg bg-[#2DD4BF] text-[#1B2B4B] text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity shrink-0">
+                      className="h-8 px-4 rounded-lg bg-primary text-navy text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity shrink-0">
                       {emailSending ? "Sending…" : "Update & Resend"}
                     </button>
                     <p className="text-[10px] text-gray-400 max-w-[160px] leading-tight shrink-0">
@@ -2414,7 +2416,7 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
                     <div className="flex items-center justify-between pt-1">
                       <p className="text-[10px] text-gray-400">To change the email address, use &ldquo;Update Email&rdquo; — this generates a fresh link and short code.</p>
                       <button onClick={() => saveEdit(ref)} disabled={editSaving}
-                        className="h-8 px-4 rounded-lg bg-[#2DD4BF] text-[#1B2B4B] text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity shrink-0">
+                        className="h-8 px-4 rounded-lg bg-primary text-navy text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity shrink-0">
                         {editSaving ? "Saving…" : "Save Changes"}
                       </button>
                     </div>
@@ -2434,7 +2436,7 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
 // (request/upload/approve/reject) live in the Reference Tracker below.
 
 const REF_CHIP_STYLES: Record<string, { bg: string; text: string; label: string }> = {
-  not_submitted: { bg: "#F3F4F6", text: "#6B7280", label: "Not Submitted" },
+  not_submitted: { bg: "#F3F4F6", text: "#6B6880", label: "Not Submitted" },
   pending:       { bg: "#DBEAFE", text: "#1D4ED8", label: "Requested" },
   uploaded:      { bg: "#FEF3C7", text: "#D97706", label: "Uploaded" },
   approved:      { bg: "#D1FAE5", text: "#065F46", label: "Approved" },
@@ -2878,7 +2880,7 @@ function RefExtraSections({
             <p className="text-xs text-gray-500 flex-1">No AI review yet.</p>
             <button
               onClick={runAi} disabled={aiBusy}
-              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-[#2DD4BF] text-[#1B2B4B] text-xs font-semibold hover:opacity-90 disabled:opacity-50">
+              className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg bg-primary text-navy text-xs font-semibold hover:opacity-90 disabled:opacity-50">
               <Sparkles className="h-3 w-3" /> Run AI Review
             </button>
           </div>

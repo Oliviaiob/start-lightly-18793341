@@ -1,0 +1,1 @@
+UPDATE public.agency_settings SET agency_name = 'Burro Staffing', email = 'hello@burrostaffing.co.uk', logo_url = '/__l5e/assets-v1/PLACEHOLDER/burro-logo-light.png', updated_at = now() WHERE id = '65f81708-4cc7-4373-bdd0-e199b701aece';

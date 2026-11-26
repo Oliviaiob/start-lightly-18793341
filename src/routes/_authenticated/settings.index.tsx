@@ -1,3 +1,5 @@
+import { brandHead } from "@/lib/brand";
+import { brand } from "@/lib/brand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,7 +11,8 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 
-export const Route = createFileRoute("/_authenticated/settings/")({ component: SettingsPage });
+export const Route = createFileRoute("/_authenticated/settings/")({
+  head: () => brandHead("Settings"), component: SettingsPage });
 
 interface Profile { id: string; first_name: string | null; last_name: string | null; display_name: string | null; job_title: string | null; phone: string | null; email: string | null; is_active: boolean | null; }
 interface AgencySettings { id: string; agency_name: string | null; address_line1: string | null; address_line2: string | null; city: string | null; postcode: string | null; phone: string | null; email: string | null; logo_url: string | null; default_placement_recruiter_id: string | null; }
@@ -18,7 +21,7 @@ interface TeamMember { id: string; first_name: string | null; last_name: string 
 
 const INPUT = "flex h-10 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-teal/50 focus:border-teal disabled:opacity-50 disabled:cursor-not-allowed transition-colors";
 const LABEL = "block text-sm font-medium text-foreground mb-1.5";
-const SAVE_BTN = "px-5 py-2 text-sm font-medium rounded-xl bg-navy text-white hover:bg-navy/90 disabled:opacity-50 flex items-center gap-2 transition-colors cursor-pointer";
+const SAVE_BTN = "px-5 py-2 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-brand-hover disabled:opacity-50 flex items-center gap-2 transition-colors cursor-pointer";
 const SECTION_TITLE = "text-base font-semibold text-foreground";
 
 function SettingsPage() {
@@ -43,7 +46,7 @@ function SettingsPage() {
   const [ag, setAg] = useState({ agency_name: "", address_line1: "", address_line2: "", city: "", postcode: "", phone: "", email: "" });
   const [savingAgency, setSavingAgency] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(brand.lightLogo);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const logoRef = useRef<HTMLInputElement>(null);
 
@@ -87,7 +90,7 @@ function SettingsPage() {
     if (data) {
       setAgency(data as AgencySettings);
       setAg({ agency_name: data.agency_name ?? "", address_line1: data.address_line1 ?? "", address_line2: data.address_line2 ?? "", city: data.city ?? "", postcode: data.postcode ?? "", phone: data.phone ?? "", email: data.email ?? "" });
-      if (data.logo_url) setLogoPreview(data.logo_url);
+      setLogoPreview(data.logo_url || brand.lightLogo);
       setDefaultRecruiterId((data as any).default_placement_recruiter_id ?? "");
     }
     setRecruiterOptions((recProfs as RecruiterOption[]) || []);
@@ -308,6 +311,7 @@ function SettingsPage() {
             <div><label className={LABEL}>City</label><input className={INPUT} value={ag.city} onChange={e => setAg(a => ({ ...a, city: e.target.value }))} /></div>
             <div><label className={LABEL}>Postcode</label><input className={INPUT} value={ag.postcode} onChange={e => setAg(a => ({ ...a, postcode: e.target.value }))} /></div>
             <div><label className={LABEL}>Phone</label><input className={INPUT} value={ag.phone} onChange={e => setAg(a => ({ ...a, phone: e.target.value }))} /></div>
+            <div><label className={LABEL}>Website</label><input className={INPUT} value={brand.website} readOnly /></div>
             <div><label className={LABEL}>Contact Email</label><input className={INPUT} value={ag.email} onChange={e => setAg(a => ({ ...a, email: e.target.value }))} /></div>
           </div>
           <div className="flex justify-end pt-1">

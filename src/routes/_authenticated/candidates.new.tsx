@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Users, ArrowLeft } from "lucide-react";
@@ -15,6 +16,7 @@ function parseType(value: unknown): CandidateType {
 }
 
 export const Route = createFileRoute("/_authenticated/candidates/new")({
+  head: () => brandHead("Candidates New"),
   validateSearch: (search: Record<string, unknown>) => ({
     type: parseType(search.type),
   }),

@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
@@ -11,6 +12,7 @@ import { fmtQual } from "@/lib/utils";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/sammie")({
+  head: () => brandHead("Sammie"),
   component: SammiePage,
 });
 
@@ -468,7 +470,7 @@ function SammiePage() {
             <img src="/Sammie.png" alt="Sammie" className="w-9 h-9 rounded-full object-cover shadow-sm ring-2 ring-teal/20" />
             <div>
               <h1 className="text-sm font-semibold">Sammie</h1>
-              <p className="text-xs text-muted-foreground">SOAR AI Recruitment Assistant</p>
+              <p className="text-xs text-muted-foreground">Burro Staffing AI Recruitment Assistant</p>
             </div>
           </div>
           <button
@@ -508,7 +510,7 @@ function SammiePage() {
               <div className={`max-w-[80%] space-y-2 ${msg.role === "user" ? "items-end" : "items-start"} flex flex-col`}>
                 <div className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                   msg.role === "user"
-                    ? "bg-navy text-white rounded-br-sm"
+                    ? "bg-primary text-primary-foreground rounded-br-sm"
                     : "bg-card border border-border/50 text-foreground rounded-bl-sm shadow-sm"
                 }`}>
                   {msg.content}
@@ -724,7 +726,7 @@ function SammiePage() {
           {drawer.type === "candidates" && filteredCandidates.length > 0 && (
             <div className="px-4 pb-4 pt-2 border-t border-border/40 shrink-0">
               <button onClick={() => navigate({ to: "/candidates" })}
-                className="w-full h-9 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+                className="w-full h-9 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
                 <Users className="h-4 w-4" /> View all candidates
               </button>
             </div>
@@ -732,7 +734,7 @@ function SammiePage() {
           {drawer.type === "jobs" && filteredJobs.length > 0 && (
             <div className="px-4 pb-4 pt-2 border-t border-border/40 shrink-0">
               <button onClick={() => navigate({ to: "/jobs" })}
-                className="w-full h-9 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
+                className="w-full h-9 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
                 <Briefcase className="h-4 w-4" /> View all jobs
               </button>
             </div>

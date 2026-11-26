@@ -200,7 +200,7 @@ serve(async (req) => {
     );
     const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY")!;
     const serviceAccountJson = Deno.env.get("GMAIL_SERVICE_ACCOUNT_JSON")!;
-    const mailboxEmail = "candidates@soarrecruitment.co.uk";
+    const mailboxEmail = "candidates@burrostaffing.co.uk";
 
     if (!serviceAccountJson) {
       return new Response(JSON.stringify({ error: "GMAIL_SERVICE_ACCOUNT_JSON secret not set" }), {

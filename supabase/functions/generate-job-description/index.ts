@@ -32,9 +32,9 @@ serve(async (req) => {
         max_tokens: 1200,
         messages: [{
           role: "user",
-          content: `You are a recruitment consultant at SOAR Recruitment writing a job advert for a childcare/early years role. 
+          content: `You are a recruitment consultant at Burro Staffing writing a job advert for a childcare/early years role.
 
-Write in SOAR's voice — warm, enthusiastic, personal, encouraging. Follow this structure exactly:
+Write in Burro Staffing's voice — warm, enthusiastic, personal, encouraging. Follow this structure exactly:
 
 1. Opening paragraph (2-3 sentences): Describe the ideal candidate with enthusiasm. Start with something like "We are seeking candidates who are passionate about early childhood education..."
 2. Setting description (1-2 sentences): Describe the setting positively. E.g. "This beautiful outstanding setting offers their staff, support, career progression, rewards and so much more!"

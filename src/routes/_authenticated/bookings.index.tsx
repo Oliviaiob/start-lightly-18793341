@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { fmtQual } from "@/lib/utils";
 import { useEffect, useState, useMemo } from "react";
@@ -27,6 +28,7 @@ const QUAL_OPTIONS = [
 ];
 
 export const Route = createFileRoute("/_authenticated/bookings/")({
+  head: () => brandHead("Booking Board"),
   component: Page,
 });
 

@@ -1,0 +1,1 @@
+UPDATE public.agency_settings SET logo_url = '/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png' WHERE id = '65f81708-4cc7-4373-bdd0-e199b701aece';

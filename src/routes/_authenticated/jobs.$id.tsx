@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +26,7 @@ import { toast } from "sonner";
 import { useScope } from "@/contexts/scope-context";
 
 export const Route = createFileRoute("/_authenticated/jobs/$id")({
+  head: () => brandHead("Job Details"),
   component: Page,
 });
 
@@ -120,7 +122,7 @@ const STAGES = [
 const SOURCE_BOARDS = [
   { key: "cv_library", label: "CV-Library" },
   { key: "reed", label: "Reed" },
-  { key: "soar_website", label: "SOAR Website" },
+  { key: "soar_website", label: "Burro Staffing Website" },
 ];
 
 const QUAL_OPTIONS = [
@@ -137,7 +139,7 @@ const QUAL_ORDER = ["unqualified", "level_2", "level_3", "room_leader", "deputy_
 const STAGE_COLORS: Record<string, string> = {
   matched:             "#A8E6CF",
   shortlisted:         "#5DCAA5",
-  cv_submitted:        "#2DD4BF",
+  cv_submitted:        "#E8653A",
   interview_arranged:  "#1D9E75",
   interviewed:         "#FAD07A",
   offer_made:          "#F59E0B",
@@ -475,7 +477,7 @@ function AddPipelineModal({ open, jobId, onClose, onAdded, prefilledCandidateId,
         <div className="flex justify-end gap-3 mt-4">
           <button onClick={onClose} className="h-10 px-5 rounded-full border text-sm font-medium hover:bg-muted">Cancel</button>
           <button onClick={save} disabled={saving}
-            className="h-10 px-5 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">
+            className="h-10 px-5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
             {saving ? "Adding…" : "Add to pipeline"}
           </button>
         </div>
@@ -848,7 +850,7 @@ function Page() {
       if (desc) {
         setSoarDesc(desc);
         await (supabase as any).from("jobs").update({ description_soar: desc }).eq("id", job.id);
-        toast.success("SOAR job description generated");
+        toast.success("Burro Staffing job description generated");
       }
     } catch (e: any) {
       toast.error("Couldn't generate description: " + e.message);
@@ -1186,7 +1188,7 @@ function Page() {
           </div>
           <div className="flex justify-end">
             <button onClick={saveDetails} disabled={saving}
-              className="h-10 px-6 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">
+              className="h-10 px-6 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
               {saving ? "Saving…" : "Save changes"}
             </button>
           </div>
@@ -1198,7 +1200,7 @@ function Page() {
         <div className="space-y-5">
           <div className="flex justify-end">
             <button onClick={() => setShowAddPipeline(true)}
-              className="h-9 px-4 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 inline-flex items-center gap-1.5">
+              className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 inline-flex items-center gap-1.5">
               <Plus className="h-3.5 w-3.5" /> Add to Pipeline
             </button>
           </div>
@@ -1209,7 +1211,7 @@ function Page() {
             <div className="flex gap-3 overflow-x-auto pb-2">
               {grouped.early.map((s) => (
                 <StageColumn key={s.key} stage={s.key} label={s.label}
-                  color={STAGE_COLORS[s.key] ?? "#2DD4BF"}
+                  color={STAGE_COLORS[s.key] ?? "#E8653A"}
                   entries={pipeline.filter((e) => e.stage === s.key)}
                   onCandidateClick={(cId) => setDrawerCandidateId(cId)}
                   onMoveStage={moveStage} />
@@ -1223,7 +1225,7 @@ function Page() {
             <div className="flex gap-3 overflow-x-auto pb-2">
               {grouped.later.map((s) => (
                 <StageColumn key={s.key} stage={s.key} label={s.label}
-                  color={STAGE_COLORS[s.key] ?? "#2DD4BF"}
+                  color={STAGE_COLORS[s.key] ?? "#E8653A"}
                   entries={pipeline.filter((e) => e.stage === s.key)}
                   onCandidateClick={(cId) => setDrawerCandidateId(cId)}
                   onMoveStage={moveStage} />
@@ -1251,7 +1253,7 @@ function Page() {
               </button>
             )}
             <button onClick={findMatches} disabled={matching}
-              className="h-9 px-4 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1.5">
+              className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1.5">
               <Star className="h-3.5 w-3.5" /> {matching ? "Matching…" : "Find Matching Candidates"}
             </button>
           </div>
@@ -1313,7 +1315,7 @@ function Page() {
                       <td className="py-3 px-4 text-right">
                         <button
                           onClick={() => setAddPipelineCandidate({ id: r.id, name: r.name })}
-                          className="h-7 px-3 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90 whitespace-nowrap inline-flex items-center gap-1">
+                          className="h-7 px-3 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 whitespace-nowrap inline-flex items-center gap-1">
                           <Plus className="h-3 w-3" /> Pipeline
                         </button>
                       </td>
@@ -1330,13 +1332,13 @@ function Page() {
       {tab === "advertised" && (
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
 
-          {/* LEFT — SOAR Job Description */}
+          {/* LEFT — Burro Staffing Job Description */}
           <div className="lg:col-span-3 space-y-4">
             <div className="rounded-2xl border bg-card shadow-[var(--shadow-card)] p-5 space-y-3">
               {/* Header row */}
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold">SOAR Job Description</h3>
+                  <h3 className="text-sm font-semibold">Burro Staffing Job Description</h3>
                   <p className="text-xs text-muted-foreground mt-0.5">Branded copy ready to post on job boards</p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1366,7 +1368,7 @@ function Page() {
                       </button>
                       <button
                         onClick={() => { saveSoarDesc(); setSoarDescEditing(false); }}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90"
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:opacity-90"
                       >
                         Save
                       </button>
@@ -1436,7 +1438,7 @@ function Page() {
               ) : (
                 <div className="flex flex-col items-center justify-center py-12 text-sm text-muted-foreground gap-2">
                   <Sparkles className="h-6 w-6 text-teal/50" />
-                  <p>Click <span className="font-medium text-teal">Generate</span> to create a SOAR-branded job description</p>
+                  <p>Click <span className="font-medium text-teal">Generate</span> to create a Burro Staffing-branded job description</p>
                 </div>
               )}
             </div>
@@ -1453,7 +1455,7 @@ function Page() {
                     <input type="checkbox"
                       checked={(draft.source_boards ?? []).includes(sb.key)}
                       onChange={() => toggleSourceBoard(sb.key)}
-                      className="h-4 w-4 rounded accent-[#1B2B4B]" />
+                      className="h-4 w-4 rounded accent-navy" />
                     <span className="text-sm font-medium">{sb.label}</span>
                   </label>
                 ))}
@@ -1466,7 +1468,7 @@ function Page() {
               </div>
               <div className="flex justify-end">
                 <button onClick={saveAdvertised} disabled={saving}
-                  className="h-9 px-5 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">
+                  className="h-9 px-5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50">
                   {saving ? "Saving…" : "Save"}
                 </button>
               </div>
@@ -1533,7 +1535,7 @@ function Page() {
               <textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Add a note…" rows={3}
                 className="w-full text-sm bg-card rounded-xl p-3 border-transparent focus:outline-none focus:ring-2 focus:ring-teal/40 resize-none" />
               <div className="flex gap-2">
-                <button onClick={logNote} className="h-8 px-4 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90">Save note</button>
+                <button onClick={logNote} className="h-8 px-4 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:opacity-90">Save note</button>
                 <button onClick={() => { setLoggingNote(false); setNoteText(""); }} className="h-8 px-4 rounded-full border text-xs font-medium hover:bg-muted">Cancel</button>
               </div>
             </div>

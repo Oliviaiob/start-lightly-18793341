@@ -44,7 +44,7 @@ serve(async (req) => {
 
     const candidateName = `${sub.candidates?.first_name ?? ""} ${sub.candidates?.last_name ?? ""}`.trim();
     const weekLabel = new Date(sub.week_ending).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-    const approvalUrl = `https://app.soarrecruitment.co.uk/timesheet-approval/${token}`;
+    const approvalUrl = `https://app.burrostaffing.co.uk/timesheet-approval/${token}`;
 
     // Shift count
     const { count } = await supabase.from("timesheet_submission_shifts").select("id", { count: "exact", head: true }).eq("submission_id", submission_id);
@@ -54,36 +54,36 @@ serve(async (req) => {
     if (!resendKey) return new Response(JSON.stringify({ error: "RESEND_API_KEY not set" }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
 
     const emailHtml = `
-<!DOCTYPE html><html><body style="font-family:sans-serif;background:#f8f9fc;margin:0;padding:0;">
-<div style="max-width:560px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">
-  <div style="background:#0a1628;padding:28px 32px;">
-    <div style="color:#5eead4;font-weight:700;font-size:18px;letter-spacing:0.05em;">SOAR RECRUITMENT</div>
-    <div style="color:#94a3b8;font-size:12px;margin-top:4px;">Timesheet approval request</div>
+<!DOCTYPE html><html><body style="font-family:sans-serif;background:#F5F4F7;margin:0;padding:0;">
+<div style="max-width:560px;margin:40px auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #E8E6EF;">
+  <div style="background:#111D2E;padding:28px 32px;">
+    <img src="https://burro-crm.lovable.app/__l5e/assets-v1/14e3f534-7b94-47b0-b220-eb5fe5ff6f8b/burro-logo-light.png" alt="Burro Staffing" style="height:64px;object-fit:contain" />
+    <div style="color:#6B6880;font-size:12px;margin-top:4px;">Timesheet approval request</div>
   </div>
   <div style="padding:32px;">
-    <p style="color:#0f172a;font-size:15px;margin:0 0 8px;">Hi ${sub.clients?.contact_name ?? "there"},</p>
+    <p style="color:#111D2E;font-size:15px;margin:0 0 8px;">Hi ${sub.clients?.contact_name ?? "there"},</p>
     <p style="color:#475569;font-size:14px;line-height:1.6;margin:0 0 24px;">
-      <strong style="color:#0f172a;">${candidateName}</strong> has submitted their timesheet for your review and approval.
+      <strong style="color:#111D2E;">${candidateName}</strong> has submitted their timesheet for your review and approval.
     </p>
-    <div style="background:#f8f9fc;border-radius:12px;padding:20px;margin-bottom:24px;">
+    <div style="background:#F5F4F7;border-radius:12px;padding:20px;margin-bottom:24px;">
       <table style="width:100%;font-size:13px;border-collapse:collapse;">
-        <tr><td style="color:#64748b;padding:4px 0;">Setting</td><td style="color:#0f172a;font-weight:500;text-align:right;">${sub.clients?.name}</td></tr>
-        <tr><td style="color:#64748b;padding:4px 0;">Role</td><td style="color:#0f172a;font-weight:500;text-align:right;">${sub.role ?? "—"}</td></tr>
-        <tr><td style="color:#64748b;padding:4px 0;">Week ending</td><td style="color:#0f172a;font-weight:500;text-align:right;">${weekLabel}</td></tr>
-        <tr><td style="color:#64748b;padding:4px 0;">Booking ref</td><td style="color:#0f172a;font-weight:500;font-family:monospace;text-align:right;">${sub.booking_reference ?? "—"}</td></tr>
-        <tr><td style="color:#64748b;padding:4px 0;">Shifts</td><td style="color:#0f172a;font-weight:500;text-align:right;">${count ?? "—"}</td></tr>
+        <tr><td style="color:#6B6880;padding:4px 0;">Setting</td><td style="color:#111D2E;font-weight:500;text-align:right;">${sub.clients?.name}</td></tr>
+        <tr><td style="color:#6B6880;padding:4px 0;">Role</td><td style="color:#111D2E;font-weight:500;text-align:right;">${sub.role ?? "—"}</td></tr>
+        <tr><td style="color:#6B6880;padding:4px 0;">Week ending</td><td style="color:#111D2E;font-weight:500;text-align:right;">${weekLabel}</td></tr>
+        <tr><td style="color:#6B6880;padding:4px 0;">Booking ref</td><td style="color:#111D2E;font-weight:500;font-family:monospace;text-align:right;">${sub.booking_reference ?? "—"}</td></tr>
+        <tr><td style="color:#6B6880;padding:4px 0;">Shifts</td><td style="color:#111D2E;font-weight:500;text-align:right;">${count ?? "—"}</td></tr>
       </table>
     </div>
-    <a href="${approvalUrl}" style="display:block;text-align:center;background:#14b8a6;color:#fff;font-weight:600;font-size:15px;padding:14px 24px;border-radius:10px;text-decoration:none;margin-bottom:20px;">
+    <a href="${approvalUrl}" style="display:block;text-align:center;background:#E8653A;color:#fff;font-weight:600;font-size:15px;padding:14px 24px;border-radius:10px;text-decoration:none;margin-bottom:20px;">
       Review &amp; approve timesheet →
     </a>
-    <p style="color:#94a3b8;font-size:11px;text-align:center;line-height:1.5;margin:0;">
+    <p style="color:#6B6880;font-size:11px;text-align:center;line-height:1.5;margin:0;">
       This link is secure and unique to you. Please do not share it.<br>
       It will expire on ${new Date(expires).toLocaleDateString("en-GB", { day:"numeric",month:"long",year:"numeric" })}.
     </p>
   </div>
-  <div style="background:#f8f9fc;padding:16px 32px;border-top:1px solid #e2e8f0;">
-    <p style="color:#94a3b8;font-size:11px;margin:0;">SOAR Recruitment · <a href="mailto:hello@soarrecruitment.co.uk" style="color:#14b8a6;">hello@soarrecruitment.co.uk</a></p>
+  <div style="background:#F5F4F7;padding:16px 32px;border-top:1px solid #E8E6EF;">
+    <p style="color:#6B6880;font-size:11px;margin:0;">Burro Staffing · <a href="mailto:hello@burrostaffing.co.uk" style="color:#E8653A;">hello@burrostaffing.co.uk</a></p>
   </div>
 </div>
 </body></html>`;
@@ -92,7 +92,7 @@ serve(async (req) => {
       method: "POST",
       headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: "SOAR Recruitment <noreply@soarrecruitment.co.uk>",
+        from: "Burro Staffing <noreply@burrostaffing.co.uk>",
         to: [managerEmail],
         subject: `Timesheet approval request — ${candidateName} · Week ending ${weekLabel}`,
         html: emailHtml,

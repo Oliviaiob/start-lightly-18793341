@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { SidebarProvider } from "@/components/ui/sidebar";
@@ -12,6 +13,7 @@ import { HelpCircle } from "lucide-react";
 const CRM_ROLES = ["admin", "management", "recruiter"];
 
 export const Route = createFileRoute("/_authenticated")({
+  head: () => brandHead("Recruitment Workspace"),
   ssr: false,
   beforeLoad: async () => {
     if (typeof window === "undefined") return { user: null };

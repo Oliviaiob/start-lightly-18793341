@@ -1,3 +1,4 @@
+import { brandHead } from "@/lib/brand";
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +13,7 @@ import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
 
 export const Route = createFileRoute("/_authenticated/settings/team")({
+  head: () => brandHead("Team Settings"),
   beforeLoad: async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw redirect({ to: "/auth" });
@@ -54,7 +56,7 @@ const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
 
 const INPUT = "flex h-9 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-teal/50 focus:border-teal disabled:opacity-50 transition-colors";
 const LABEL = "block text-sm font-medium text-foreground mb-1.5";
-const BTN_PRIMARY = "px-4 py-2 text-sm font-medium rounded-xl bg-navy text-white hover:bg-navy/90 disabled:opacity-50 flex items-center gap-2 transition-colors cursor-pointer";
+const BTN_PRIMARY = "px-4 py-2 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-brand-hover disabled:opacity-50 flex items-center gap-2 transition-colors cursor-pointer";
 const BTN_GHOST   = "px-3 py-2 text-sm rounded-xl border border-border hover:bg-muted/40 flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-40";
 const BTN_DANGER  = "px-3 py-2 text-sm rounded-xl border border-red-400/40 text-red-500 hover:bg-red-500/10 flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-40";
 
