@@ -154,9 +154,12 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" className="border-r-0 z-30">
       <SidebarHeader className="pt-4 pb-3">
         <div className={`flex items-center ${collapsed ? "justify-center" : "justify-between"} gap-2 px-2`}>
-          <div className={`flex items-center gap-3 ${collapsed ? "" : "px-1"}`}>
-            <img src={brand.icon} alt="Burro Staffing" className="h-14 w-12 shrink-0 object-contain" />
-            {!collapsed && <span className="text-sm font-semibold text-sidebar-foreground">Burro Staffing</span>}
+          <div className={`flex items-center ${collapsed ? "justify-center" : "px-1"}`}>
+            {collapsed ? (
+              <img src={brand.icon} alt="Burro Staffing" className="h-9 w-8 shrink-0 object-contain" />
+            ) : (
+              <img src={brand.wordmark} alt="Burro Staffing" className="h-16 w-auto max-w-full shrink-0 object-contain" />
+            )}
           </div>
         </div>
       </SidebarHeader>

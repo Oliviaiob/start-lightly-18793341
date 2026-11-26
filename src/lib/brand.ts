@@ -1,6 +1,7 @@
 import icon from "@/assets/burro-icon.png.asset.json";
 import lightLogo from "@/assets/burro-logo-light.png.asset.json";
 import darkLogo from "@/assets/burro-logo-dark.png.asset.json";
+import wordmark from "@/assets/burro-logo-full.png.asset.json";
 
 export const brand = {
   name: "Burro Staffing",
@@ -8,6 +9,7 @@ export const brand = {
   email: "hello@burrostaffing.co.uk",
   website: "www.burrostaffing.co.uk",
   icon: icon.url,
+  wordmark: wordmark.url,
   lightLogo: lightLogo.url,
   darkLogo: darkLogo.url,
 };
