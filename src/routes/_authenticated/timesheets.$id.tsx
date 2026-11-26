@@ -208,7 +208,7 @@ export default function TimesheetDetailPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-5 pt-2">
       {/* Back */}
-      <Link to="/timesheets/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+      <Link to="/timesheets" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
         <ChevronLeft className="h-4 w-4" /> Timesheets
       </Link>
 

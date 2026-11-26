@@ -24,7 +24,7 @@ import { toast } from "sonner";
 import * as mammoth from "mammoth";
 
 export const Route = createFileRoute("/_authenticated/jobs/")({
-  validateSearch: (s: Record<string,unknown>) => ({ open: (s.open as string | undefined) }),
+  validateSearch: (s: Record<string, unknown>): { open?: string } => ({ open: (s.open as string | undefined) }),
   component: Page,
 });
 

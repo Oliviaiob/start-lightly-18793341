@@ -20,7 +20,7 @@ import { toast } from "sonner";
 import { fmtQual } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/candidates/")({
-  validateSearch: (s: Record<string,unknown>) => ({ open: (s.open as string | undefined) }),
+  validateSearch: (s: Record<string, unknown>): { open?: string } => ({ open: (s.open as string | undefined) }),
   component: Page,
 });
 

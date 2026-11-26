@@ -37,6 +37,27 @@ function AuthPage() {
     navigate({ to: "/" });
   };
 
+  const handleForgotPassword = async (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    if (!email) return toast.error("Enter your email address first");
+    setLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth`,
+    });
+    setLoading(false);
+    if (error) {
+      const raw = error as unknown as { message?: string; msg?: string; error_description?: string };
+      const readable = [raw.msg, raw.error_description, raw.message].find(
+        (m) => typeof m === "string" && m.trim() !== "" && m.trim() !== "{}",
+      );
+      return toast.error(
+        readable ??
+          "Couldn't send the reset email — this app's email sender isn't set up yet. Set a new password in your Supabase dashboard (Authentication → Users).",
+      );
+    }
+    toast.success("Reset link sent — check your inbox, and your spam folder if it's not there.");
+  };
+
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -83,6 +104,16 @@ function AuthPage() {
                 <Button type="submit" disabled={loading} className="w-full">
                   {loading ? "Signing in…" : "Sign in"}
                 </Button>
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={loading}
+                    className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
               </form>
             </TabsContent>
             <TabsContent value="signup">

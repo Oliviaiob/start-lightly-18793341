@@ -23,7 +23,7 @@ import { useEffectiveScope, useScope } from "@/contexts/scope-context";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/clients/")({
-  validateSearch: (s: Record<string,unknown>) => ({ open: (s.open as string | undefined) }),
+  validateSearch: (s: Record<string, unknown>): { open?: string } => ({ open: (s.open as string | undefined) }),
   component: Page,
 });
 

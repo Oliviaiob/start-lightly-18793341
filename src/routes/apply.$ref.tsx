@@ -127,7 +127,7 @@ export default function JobApplyPage() {
     <div className="min-h-screen bg-[#f8f9fc] flex flex-col items-center justify-center gap-4 text-center px-4">
       <h1 className="text-2xl font-bold text-slate-900">Role not found</h1>
       <p className="text-slate-500">This role may have been filled or the link has expired.</p>
-      <Link to="/apply/" className="text-teal-600 hover:underline text-sm">Browse all roles →</Link>
+      <Link to="/apply" className="text-teal-600 hover:underline text-sm">Browse all roles →</Link>
     </div>
   );
 
@@ -140,7 +140,7 @@ export default function JobApplyPage() {
         <h1 className="text-2xl font-bold text-slate-900 mb-2">Application received</h1>
         <p className="text-slate-500 max-w-sm">Thanks {form.first_name}! We'll review your application for <strong>{job?.title}</strong> and be in touch shortly.</p>
       </div>
-      <Link to="/apply/" className="text-sm text-teal-600 hover:underline">Browse more roles →</Link>
+      <Link to="/apply" className="text-sm text-teal-600 hover:underline">Browse more roles →</Link>
     </div>
   );
 
@@ -149,7 +149,7 @@ export default function JobApplyPage() {
       {/* Header */}
       <header className="bg-[#0a1628] text-white">
         <div className="max-w-3xl mx-auto px-4 py-6">
-          <Link to="/apply/" className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white text-sm mb-5 transition-colors">
+          <Link to="/apply" className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white text-sm mb-5 transition-colors">
             <ChevronLeft className="h-4 w-4" /> All roles
           </Link>
           <div className="flex items-center gap-2 mb-1">

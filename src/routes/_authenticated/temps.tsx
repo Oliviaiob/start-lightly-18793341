@@ -19,7 +19,7 @@ import { toast } from "sonner";
 import { fmtQual } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/temps")({
-  validateSearch: (s: Record<string, unknown>) => ({ open: (s.open as string | undefined) }),
+  validateSearch: (s: Record<string, unknown>): { open?: string } => ({ open: (s.open as string | undefined) }),
   component: Page,
 });
 
@@ -121,7 +121,7 @@ function FilterSelect({
 }
 
 function Page() {
-  const navigate = useNavigate({ from: "/_authenticated/temps" });
+  const navigate = useNavigate({ from: "/temps" });
   const scope = useEffectiveScope();
   const { userId } = useScope();
 
