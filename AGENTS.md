@@ -16,3 +16,5 @@
 - Use `src/lib/shift-applications.ts` to distinguish candidate responses from unanswered invitations in booking displays; render invitations from offers without inserting shortlist rows.
 - Use the shared quarter-hour time input for booking date and per-date time selections; explicit minute choices avoid browser-native time pickers ignoring minute steps.
 - Resolve candidate-facing client names in the shared database function/RPC projections and `src/lib/client-names.ts` for CRM-sent notifications, preserving response keys for candidate-app compatibility; internal queries continue reading the stored company name.
+
+- Use the shared booking role input and `src/lib/booking-roles.ts` for booking and per-date selections; preserve existing keys and save validated Other text in the existing text field without changing matching logic.

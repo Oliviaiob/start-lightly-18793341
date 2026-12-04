@@ -10,14 +10,10 @@ import {
 import { toast } from "sonner";
 import { QuarterHourTimeInput } from "@/components/bookings/quarter-hour-time-input";
 
-export const QUAL_OPTIONS = [
-  { value: "unqualified", label: "Unqualified" },
-  { value: "level_2", label: "Level 2" },
-  { value: "level_3", label: "Level 3" },
-  { value: "room_leader", label: "Room Leader" },
-  { value: "deputy_manager", label: "Deputy Manager" },
-  { value: "manager", label: "Manager" },
-];
+import { BOOKING_ROLE_OPTIONS, bookingRoleToStorage } from "@/lib/booking-roles";
+import { BookingRoleInput } from "@/components/bookings/booking-role-input";
+
+export const QUAL_OPTIONS = BOOKING_ROLE_OPTIONS;
 
 export const SHIFT_TYPES = [
   { value: "full_day", label: "Full Day" },
@@ -180,6 +176,9 @@ export function AddShiftDatesModal({
       toast.error("Select a date");
       return;
     }
+    let qualification: string | null;
+    try { qualification = bookingRoleToStorage(form.qualification_required); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Enter a role for Other"); return; }
     setSaving(true);
     const { error } = await supabase.from("temp_shifts").insert({
       booking_id: bookingId,
@@ -188,7 +187,7 @@ export function AddShiftDatesModal({
       end_time: form.end_time || null,
       shift_type: form.shift_type,
       qualification_required:
-        form.qualification_required === "__none__" ? null : form.qualification_required,
+        qualification,
       notes: form.notes || null,
       rate_per_hour: form.rate_per_hour ? parseFloat(form.rate_per_hour) : null,
       charge_rate: form.charge_rate ? parseFloat(form.charge_rate) : null,
@@ -210,6 +209,8 @@ export function AddShiftDatesModal({
       toast.error("No dates match — check your range and day selection");
       return;
     }
+    try { dayRows.forEach((row) => bookingRoleToStorage(row.qualification_required)); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Enter a role for Other"); return; }
     setSaving(true);
     const rows = dayRows.map((r) => ({
       booking_id: bookingId,
@@ -218,7 +219,7 @@ export function AddShiftDatesModal({
       end_time: r.end_time || null,
       shift_type: r.shift_type,
       qualification_required:
-        r.qualification_required === "__none__" ? null : r.qualification_required,
+        bookingRoleToStorage(r.qualification_required),
       notes: form.notes || null,
       rate_per_hour: r.rate_per_hour ? parseFloat(r.rate_per_hour) : null,
       charge_rate: r.charge_rate ? parseFloat(r.charge_rate) : null,
@@ -256,14 +257,8 @@ export function AddShiftDatesModal({
         </Select>
       </div>
       <div className="space-y-1">
-        <label className="text-xs font-medium text-muted-foreground">Qualification</label>
-        <Select value={form.qualification_required} onValueChange={(v) => set("qualification_required", v)}>
-          <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__none__">— Any —</SelectItem>
-            {QUAL_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <label className="text-xs font-medium text-muted-foreground">Qualification / role</label>
+        <BookingRoleInput value={form.qualification_required} onChange={(value) => set("qualification_required", value)} />
       </div>
       <div className="space-y-1">
         <label className="text-xs font-medium text-muted-foreground">Rate of pay (£/hr)</label>
@@ -354,7 +349,7 @@ export function AddShiftDatesModal({
                           <th className="text-left font-semibold py-2 px-2">Start</th>
                           <th className="text-left font-semibold py-2 px-2">End</th>
                           <th className="text-left font-semibold py-2 px-2">Shift Type</th>
-                          <th className="text-left font-semibold py-2 px-2">Qualification</th>
+                          <th className="text-left font-semibold py-2 px-2">Qualification / role</th>
                           <th className="text-left font-semibold py-2 px-2">Pay (£/hr)</th>
                           <th className="text-left font-semibold py-2 px-2">Charge (£/hr)</th>
                         </tr>
@@ -376,11 +371,7 @@ export function AddShiftDatesModal({
                               </select>
                             </td>
                             <td className="py-1.5 px-1.5">
-                              <select value={row.qualification_required} onChange={(e) => updateRow(row.shift_date, "qualification_required", e.target.value)}
-                                className="h-8 rounded-md border border-input bg-background px-2 text-xs min-w-[112px]">
-                                <option value="__none__">— Any —</option>
-                                {QUAL_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                              </select>
+                              <BookingRoleInput label={`Qualification or role ${row.shift_date}`} value={row.qualification_required} onChange={(value) => updateRow(row.shift_date, "qualification_required", value)} />
                             </td>
                             <td className="py-1.5 px-1.5">
                               <Input type="number" step="0.01" value={row.rate_per_hour} onChange={(e) => updateRow(row.shift_date, "rate_per_hour", e.target.value)} placeholder="0.00" className="h-8 text-xs w-20" />

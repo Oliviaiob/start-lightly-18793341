@@ -1,5 +1,7 @@
 import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { BookingRoleInput } from "@/components/bookings/booking-role-input";
+import { bookingRoleToStorage } from "@/lib/booking-roles";
 import { fmtQual } from "@/lib/utils";
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,14 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-const QUAL_OPTIONS = [
-  { value: "level_2", label: "Level 2" },
-  { value: "level_3", label: "Level 3" },
-  { value: "room_leader", label: "Room Leader" },
-  { value: "deputy_manager", label: "Deputy Manager" },
-  { value: "manager", label: "Manager" },
-  { value: "unqualified", label: "Unqualified" },
-];
+
 
 export const Route = createFileRoute("/_authenticated/bookings/")({
   head: () => brandHead("Booking Board"),
@@ -229,11 +224,14 @@ function NewBookingModal({ open, onClose, onCreated }: {
 
   const save = async () => {
     if (!form.client_id) { toast.error("Select a client"); return; }
+    let qualification: string | null;
+    try { qualification = bookingRoleToStorage(form.qualification_required); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Enter a role for Other"); return; }
     setSaving(true);
     const { data, error } = await supabase.from("bookings").insert({
       client_id: form.client_id,
       branch_id: form.branch_id || null,
-      qualification_required: form.qualification_required === "__none__" ? null : form.qualification_required,
+      qualification_required: qualification,
       notes: form.notes || null,
       status: "active",
     }).select("id").single();
@@ -291,14 +289,8 @@ function NewBookingModal({ open, onClose, onCreated }: {
           )}
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Qualification required</label>
-            <Select value={form.qualification_required} onValueChange={(v) => set("qualification_required", v)}>
-              <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">— Any —</SelectItem>
-                {QUAL_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <label className="text-xs font-medium text-muted-foreground">Qualification / role required</label>
+            <BookingRoleInput value={form.qualification_required} onChange={(value) => set("qualification_required", value)} />
           </div>
 
           <div className="space-y-1">
