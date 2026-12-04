@@ -47,6 +47,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchResubmittedCandidateIds } from "@/lib/resubmitted-documents";
 
 type NavItem = { title: string; url: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>>; exact?: boolean; iconColor?: string };
 
@@ -85,6 +86,15 @@ export function AppSidebar() {
     first_name: string | null;
     last_name: string | null;
   } | null>(null);
+  const [resubmittedCount, setResubmittedCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchResubmittedCandidateIds(supabase).then((ids) => {
+      if (!cancelled) setResubmittedCount(ids.size);
+    });
+    return () => { cancelled = true; };
+  }, [pathname]);
 
   useEffect(() => {
     (async () => {
@@ -137,6 +147,18 @@ export function AppSidebar() {
                     )}
                     <item.icon className={`h-4 w-4 ${item.iconColor ?? ""}`} />
                     <span>{item.title}</span>
+                    {item.url === "/compliance" && resubmittedCount > 0 && (
+                      <span
+                        title={`${resubmittedCount} candidate${resubmittedCount > 1 ? "s" : ""} with re-submitted documents awaiting review`}
+                        className={
+                          collapsed
+                            ? "absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-amber-400"
+                            : "ml-auto inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold bg-amber-400 text-navy"
+                        }
+                      >
+                        {!collapsed && resubmittedCount}
+                      </span>
+                    )}
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

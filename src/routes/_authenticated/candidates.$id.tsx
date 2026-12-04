@@ -1,5 +1,6 @@
 import { brandHead } from "@/lib/brand";
 import { fieldsOfWorkLabel } from "@/lib/fields-of-work";
+import { getResubmittedDocumentTypes } from "@/lib/resubmitted-documents";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -1309,27 +1310,42 @@ function Page() {
             {docs.length === 0 ? (
               <div className="text-sm text-muted-foreground py-4">No documents uploaded.</div>
             ) : (
-              <ul className="divide-y">
-                {docs.map((d) => (
-                  <li key={d.id} className="py-3 flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <FileText className="h-4 w-4 text-navy shrink-0" />
-                      <div className="min-w-0">
-                        <div className="font-medium truncate">{d.file_name || d.document_type || "Document"}</div>
-                        <div className="text-xs text-muted-foreground">{d.document_type || ""}</div>
-                      </div>
-                    </div>
-                    <div className="text-right text-xs">
-                      {d.status && (
-                        <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-medium bg-muted">
-                          {d.status}
-                        </span>
-                      )}
-                      <div className="text-muted-foreground mt-0.5">{relTime(d.uploaded_at)}</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              (() => {
+                const resubmittedTypes = getResubmittedDocumentTypes(docs.map((d) => ({ ...d, candidate_id: c.id })));
+                return (
+                  <ul className="divide-y">
+                    {docs.map((d) => {
+                      const isResubmitted = d.status === "pending" && Boolean(d.document_type && resubmittedTypes.has(d.document_type));
+                      return (
+                        <li key={d.id} className="py-3 flex items-center justify-between text-sm">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <FileText className="h-4 w-4 text-navy shrink-0" />
+                            <div className="min-w-0">
+                              <div className="font-medium truncate">{d.file_name || d.document_type || "Document"}</div>
+                              <div className="text-xs text-muted-foreground">{d.document_type || ""}</div>
+                            </div>
+                          </div>
+                          <div className="text-right text-xs">
+                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                              {d.status && (
+                                <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-medium bg-muted">
+                                  {d.status}
+                                </span>
+                              )}
+                              {isResubmitted && (
+                                <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+                                  Re-submitted — needs review
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-muted-foreground mt-0.5">{relTime(d.uploaded_at)}</div>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                );
+              })()
             )}
           </TabsContent>
 

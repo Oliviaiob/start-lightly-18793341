@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { WorkflowPanel, type WorkflowStateData, type WorkflowActivityData, type ActionOwner, type DerivedWorkflowState } from "@/components/workflow-panel";
+import { getResubmittedDocumentTypes } from "@/lib/resubmitted-documents";
 
 export const Route = createFileRoute("/_authenticated/compliance/$id")({
   head: () => brandHead("Candidate Compliance"),
@@ -153,6 +154,7 @@ function fmtFileSize(bytes: number | null) {
 
 const ITEM_BADGE: Record<string, { label: string; bg: string; text: string }> = {
   not_submitted: { label: "Not Submitted", bg: "bg-gray-100",   text: "text-gray-500"   },
+  pending:       { label: "Pending",       bg: "bg-amber-100",  text: "text-amber-700"  },
   uploaded:      { label: "Uploaded",      bg: "bg-amber-100",  text: "text-amber-700"  },
   approved:      { label: "Approved",      bg: "bg-green-100",  text: "text-green-700"  },
   rejected:      { label: "Rejected",      bg: "bg-red-100",    text: "text-red-700"    },
@@ -167,7 +169,7 @@ function ItemBadge({ status }: { status: string | null }) {
 function ItemStatusIcon({ status }: { status: string | null }) {
   if (status === "approved")      return <CheckCircle className="h-5 w-5 text-green-500" />;
   if (status === "rejected")      return <AlertTriangle className="h-5 w-5 text-red-500" />;
-  if (status === "uploaded")      return <Clock className="h-5 w-5 text-amber-400" />;
+  if (status === "uploaded" || status === "pending") return <Clock className="h-5 w-5 text-amber-400" />;
   if (status === "not_required")  return <Minus className="h-5 w-5 text-muted-foreground/40" />;
   return <Circle className="h-5 w-5 text-muted-foreground/25" />;
 }
@@ -195,12 +197,13 @@ function deriveWorkflowState(
 }
 
 function ChecklistSection({
-  item, status, doc, aiResult, note, workflowState, workflowActivity,
+  item, status, isResubmitted, doc, aiResult, note, workflowState, workflowActivity,
   onStatusChange, onNoteChange, onNoteBlur, onUpload, onRemove, onRecheck,
   onWorkflowUpdate, onWorkflowLog, saving, extraContent,
 }: {
   item: (typeof CHECKLIST_ITEMS)[number];
   status: ItemStatus;
+  isResubmitted?: boolean;
   doc: DocumentRecord | null;
   aiResult: any | null;
   note: string;
@@ -226,10 +229,15 @@ function ChecklistSection({
         <div className="flex items-center gap-3">
           <ItemStatusIcon status={status} />
           <div>
-            <div className="font-semibold text-sm flex items-center gap-2">
+            <div className="font-semibold text-sm flex items-center gap-2 flex-wrap">
               {item.label}
               {!item.required && <span className="text-[10px] text-muted-foreground/60 font-normal">optional</span>}
               <ItemBadge status={status} />
+              {isResubmitted && (
+                <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+                  <RotateCcw className="h-2.5 w-2.5" /> Re-submitted — needs review
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -1385,6 +1393,7 @@ function Page() {
 
         // Latest doc for this item type
         const doc = docs.find((d) => d.document_type === item.key) ?? null;
+        const resubmittedTypes = getResubmittedDocumentTypes(docs.map((d) => ({ ...d, candidate_id: id })));
         const aiResult = checklist?.ai_results?.[item.key] ?? null;
         const note = notes[item.key] ?? "";
 
@@ -1393,6 +1402,7 @@ function Page() {
           <ChecklistSection
             item={item}
             status={status}
+            isResubmitted={resubmittedTypes.has(item.key)}
             doc={doc}
             aiResult={aiResult}
             note={note}

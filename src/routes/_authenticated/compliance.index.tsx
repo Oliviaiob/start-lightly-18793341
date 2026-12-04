@@ -14,10 +14,11 @@ import {
 import {
   ShieldCheck, AlertTriangle, CheckCircle, Clock,
   UserPlus, Search, Minus, Circle, Upload, User, RefreshCw, FileText, Smartphone,
-  ChevronDown, Activity, Phone,
+  ChevronDown, Activity, Phone, RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AddTempCandidateModal } from "@/components/add-temp-candidate-modal";
+import { fetchResubmittedCandidateIds } from "@/lib/resubmitted-documents";
 
 type ActivityItem = {
   id: string;
@@ -117,7 +118,7 @@ function isFlagged(c: Candidate) {
 function ItemIcon({ status }: { status: string | null }) {
   if (status === "approved")     return <CheckCircle className="h-4 w-4 text-green-500" />;
   if (status === "rejected")     return <AlertTriangle className="h-4 w-4 text-red-500" />;
-  if (status === "uploaded")     return <Clock className="h-4 w-4 text-blue-500" />;
+  if (status === "uploaded" || status === "pending") return <Clock className="h-4 w-4 text-blue-500" />;
   if (status === "not_required") return <Minus className="h-4 w-4 text-muted-foreground/40" />;
   return <Circle className="h-4 w-4 text-muted-foreground/25" />;
 }
@@ -170,6 +171,7 @@ function Page() {
   const [showAdd, setShowAdd] = useState(false);
   const [activityOpen, setActivityOpen] = useState(true);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [resubmittedIds, setResubmittedIds] = useState<Set<string>>(new Set());
 
   const load = async () => {
     setLoading(true);
@@ -190,7 +192,7 @@ function Page() {
     setCandidates(mapped);
 
     // Load recent activity: document uploads + reference submissions
-    const [{ data: docData }, { data: refData }] = await Promise.all([
+    const [{ data: docData }, { data: refData }, resubIds] = await Promise.all([
       (supabase as any)
         .from("candidate_documents")
         .select("id, candidate_id, document_type, file_name, uploaded_at, candidates(first_name, last_name)")
@@ -201,7 +203,9 @@ function Page() {
         .select("id, candidate_id, ref_type, ref_number, created_at, candidates(first_name, last_name)")
         .order("created_at", { ascending: false })
         .limit(20),
+      fetchResubmittedCandidateIds(supabase),
     ]);
+    setResubmittedIds(resubIds);
     const docItems: ActivityItem[] = (docData ?? []).map((d: any) => ({
       id: `doc-${d.id}`,
       candidateId: d.candidate_id,
@@ -237,6 +241,7 @@ function Page() {
   const dbsDue    = candidates.filter((c) => c.dbs_next_check_due && c.dbs_next_check_due <= in60 && c.dbs_next_check_due >= today);
   const pfaDue    = candidates.filter((c) => c.paediatric_first_aid_expiry && c.paediatric_first_aid_expiry <= in90 && c.paediatric_first_aid_expiry >= today);
   const flagged   = candidates.filter(isFlagged);
+  const resubmitted = candidates.filter((c) => resubmittedIds.has(c.id));
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -264,8 +269,15 @@ function Page() {
       />
 
       {/* Alert banners */}
-      {!loading && (flagged.length > 0 || dbsDue.length > 0 || pfaDue.length > 0) && (
+      {!loading && (resubmitted.length > 0 || flagged.length > 0 || dbsDue.length > 0 || pfaDue.length > 0) && (
         <div className="flex flex-wrap gap-3">
+          {resubmitted.length > 0 && (
+            <div className="flex items-center gap-2 text-xs bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 text-amber-800">
+              <RotateCcw className="h-3.5 w-3.5 flex-shrink-0" />
+              <strong>{resubmitted.length} candidate{resubmitted.length > 1 ? "s" : ""}</strong> with re-submitted documents awaiting review —{" "}
+              {resubmitted.slice(0, 2).map(fullName).join(", ")}{resubmitted.length > 2 ? ` +${resubmitted.length - 2} more` : ""}
+            </div>
+          )}
           {flagged.length > 0 && (
             <div className="flex items-center gap-2 text-xs bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 text-red-700">
               <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
@@ -397,7 +409,14 @@ function Page() {
                             {initials(c)}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-medium text-sm truncate">{fullName(c)}</div>
+                            <div className="font-medium text-sm truncate flex items-center gap-1.5">
+                              <span className="truncate">{fullName(c)}</span>
+                              {resubmittedIds.has(c.id) && (
+                                <span className="inline-flex items-center gap-1 h-4 px-1.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                                  <RotateCcw className="h-2.5 w-2.5" /> Re-submitted
+                                </span>
+                              )}
+                            </div>
                             <div className="text-[10px] text-muted-foreground flex items-center gap-1.5">
                               {c.source === "app" ? <><Smartphone className="h-2.5 w-2.5 text-teal" /><span className="text-teal font-medium">App</span></> : <span>Manual</span>}
                               {c.email && <span className="truncate max-w-[140px]">· {c.email}</span>}
