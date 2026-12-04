@@ -3881,6 +3881,7 @@ export type Database = {
           created_at: string
           end_time: string
           id: string
+          notes: string
           qualification_required: string
           shift_date: string
           start_time: string
