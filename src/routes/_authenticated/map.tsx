@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { clientTypeLabel } from "@/lib/client-types";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { Map as MapIcon, Building2, RefreshCw, X, Phone, MapPin, Award, ExternalLink } from "lucide-react";
@@ -320,7 +321,7 @@ function Page() {
           .bindPopup(`
             <div style="min-width:160px;font-family:system-ui,sans-serif;line-height:1.5">
               <div style="font-weight:600;font-size:13px;margin-bottom:3px">${c.company_name ?? "Client"}</div>
-              ${c.client_type ? `<div style="font-size:11px;color:var(--muted-foreground)">${c.client_type}</div>` : ""}
+              ${c.client_type ? `<div style="font-size:11px;color:var(--muted-foreground)">${clientTypeLabel(c.client_type)}</div>` : ""}
               ${c.address ? `<div style="font-size:11px;color:var(--muted-foreground)">${c.address}${c.postcode ? ", " + c.postcode : ""}</div>` : ""}
               ${c.status ? `<div style="margin-top:5px"><span style="background:var(--border);color:var(--foreground);font-size:10px;font-weight:600;padding:2px 6px;border-radius:4px">${c.status}</span></div>` : ""}
               <div style="margin-top:8px"><a href="/clients/${c.id}" style="font-size:11px;color:var(--navy);font-weight:500">View client →</a></div>

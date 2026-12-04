@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { CLIENT_TYPES, clientTypeLabel } from "@/lib/client-types";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -90,10 +91,6 @@ function fmt(iso: string | null) {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function typeLabel(t: string | null) {
-  const m: Record<string, string> = { nursery: "Nursery", school: "School", private_family: "Private Family", other: "Other" };
-  return m[t ?? ""] ?? t ?? "Other";
-}
 
 function relTime(iso: string) {
   const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
@@ -303,7 +300,7 @@ function Page() {
             <div className="text-[11px] uppercase tracking-widest text-white/60 font-medium mb-0.5">Recruitment · Client</div>
             <h1 className="text-2xl font-bold">{client.company_name}</h1>
             <div className="text-sm text-white/70 mt-0.5">
-              {typeLabel(client.client_type)}{client.postcode ? ` · ${client.postcode}` : ""}
+              {clientTypeLabel(client.client_type, "Other")}{client.postcode ? ` · ${client.postcode}` : ""}
             </div>
           </div>
         </div>
@@ -369,10 +366,9 @@ function Page() {
                     <Select value={draft.client_type ?? "nursery"} onValueChange={(v) => setD("client_type", v)}>
                       <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="nursery">Nursery</SelectItem>
-                        <SelectItem value="school">School</SelectItem>
-                        <SelectItem value="private_family">Private Family</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
+                        {CLIENT_TYPES.map((t) => (
+                          <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </Field>

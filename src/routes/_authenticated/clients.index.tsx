@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { CLIENT_TYPES, clientTypeLabel } from "@/lib/client-types";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -77,15 +78,6 @@ function relTime(iso?: string | null) {
   return `${Math.floor(d / 365)}y ago`;
 }
 
-function typeLabel(t: string | null) {
-  const map: Record<string, string> = {
-    nursery: "Nursery",
-    school: "School",
-    private_family: "Private Family",
-    other: "Other",
-  };
-  return map[t ?? ""] ?? t ?? "—";
-}
 
 function StatusBadge({ status }: { status: string | null }) {
   if (status === "active")
@@ -217,10 +209,9 @@ function AddClientModal({
             <Select value={form.client_type} onValueChange={(v) => set("client_type", v)}>
               <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="nursery">Nursery</SelectItem>
-                <SelectItem value="school">School</SelectItem>
-                <SelectItem value="private_family">Private Family</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
+                {CLIENT_TYPES.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -486,12 +477,7 @@ function Page() {
               className="pl-9 h-9 rounded-full bg-muted/50 border-transparent focus-visible:bg-background"
             />
           </div>
-          <FilterSelect value={typeFilter} onChange={setTypeFilter} placeholder="Type" options={[
-            { value: "nursery", label: "Nursery" },
-            { value: "school", label: "School" },
-            { value: "private_family", label: "Private Family" },
-            { value: "other", label: "Other" },
-          ]} />
+          <FilterSelect value={typeFilter} onChange={setTypeFilter} placeholder="Type" options={[...CLIENT_TYPES]} />
           <FilterSelect value={statusFilter} onChange={setStatusFilter} placeholder="Status" options={[
             { value: "active", label: "Active" },
             { value: "prospect", label: "Prospect" },
@@ -550,7 +536,7 @@ function Page() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-xs">{typeLabel(r.client_type)}</td>
+                    <td className="py-3 px-3 text-xs">{clientTypeLabel(r.client_type)}</td>
                     <td className="py-3 px-3"><StatusBadge status={r.status} /></td>
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-1 text-xs">
