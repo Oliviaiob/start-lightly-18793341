@@ -13,3 +13,4 @@
 - Use `src/lib/candidate-sectors.ts` for selectable candidate sectors and industry preferences so forms and filters offer the same ordered choices.
 - Recruiter shift invitations use the public invoker RPC backed by a staff-authorised private function; keep invitation creation atomic and reuse the existing offer notification and acceptance triggers.
 - Use `src/lib/shift-applications.ts` to distinguish candidate responses from unanswered invitations in booking displays; render invitations from offers without inserting shortlist rows.
+- Use the shared quarter-hour time input for booking date and per-date time selections; explicit minute choices avoid browser-native time pickers ignoring minute steps.

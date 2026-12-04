@@ -8,6 +8,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { QuarterHourTimeInput } from "@/components/bookings/quarter-hour-time-input";
 
 export const QUAL_OPTIONS = [
   { value: "unqualified", label: "Unqualified" },
@@ -239,11 +240,11 @@ export function AddShiftDatesModal({
     <div className="grid grid-cols-2 gap-3">
       <div className="space-y-1">
         <label className="text-xs font-medium text-muted-foreground">Start time</label>
-        <Input type="time" value={form.start_time} onChange={(e) => set("start_time", e.target.value)} className="h-10" />
+        <QuarterHourTimeInput label="Start time" value={form.start_time} onChange={(value) => set("start_time", value)} />
       </div>
       <div className="space-y-1">
         <label className="text-xs font-medium text-muted-foreground">End time</label>
-        <Input type="time" value={form.end_time} onChange={(e) => set("end_time", e.target.value)} className="h-10" />
+        <QuarterHourTimeInput label="End time" value={form.end_time} onChange={(value) => set("end_time", value)} />
       </div>
       <div className="space-y-1">
         <label className="text-xs font-medium text-muted-foreground">Shift type</label>
@@ -363,10 +364,10 @@ export function AddShiftDatesModal({
                           <tr key={row.shift_date} className="border-b last:border-0">
                             <td className="py-1.5 px-2.5 font-medium whitespace-nowrap">{fmtShortDate(row.shift_date)}</td>
                             <td className="py-1.5 px-1.5">
-                              <Input type="time" value={row.start_time} onChange={(e) => updateRow(row.shift_date, "start_time", e.target.value)} className="h-8 text-xs min-w-[96px]" />
+                              <QuarterHourTimeInput compact label={`Start time ${row.shift_date}`} value={row.start_time} onChange={(value) => updateRow(row.shift_date, "start_time", value)} />
                             </td>
                             <td className="py-1.5 px-1.5">
-                              <Input type="time" value={row.end_time} onChange={(e) => updateRow(row.shift_date, "end_time", e.target.value)} className="h-8 text-xs min-w-[96px]" />
+                              <QuarterHourTimeInput compact label={`End time ${row.shift_date}`} value={row.end_time} onChange={(value) => updateRow(row.shift_date, "end_time", value)} />
                             </td>
                             <td className="py-1.5 px-1.5">
                               <select value={row.shift_type} onChange={(e) => updateRow(row.shift_date, "shift_type", e.target.value)}
