@@ -5,6 +5,8 @@ import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -516,17 +518,22 @@ function Page() {
               </div>
             )}
 
-            {/* Cancelled (only shown when status filter is active/all) */}
+            {/* Cancelled — collapsible, closed by default */}
             {cancelledGroup.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 px-1">
-                  <span className="h-2 w-2 rounded-full bg-muted-foreground/40 flex-shrink-0" />
-                  <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                    Cancelled <span className="text-muted-foreground/60 normal-case tracking-normal font-normal">({cancelledGroup.length})</span>
-                  </span>
-                </div>
-                {cancelledGroup.map((b) => <BookingCard key={b.id} b={b} />)}
-              </div>
+              <Collapsible defaultOpen={false} className="space-y-3">
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" className="group flex h-auto w-full justify-start gap-2 rounded-none px-1 py-0 text-muted-foreground hover:bg-transparent hover:text-foreground">
+                    <span className="h-2 w-2 rounded-full bg-muted-foreground/40 flex-shrink-0" />
+                    <span className="text-xs font-semibold uppercase tracking-widest">
+                      Cancelled <span className="text-muted-foreground/60 normal-case tracking-normal font-normal">({cancelledGroup.length})</span>
+                    </span>
+                    <ChevronRight className="h-3.5 w-3.5 ml-auto transition-transform duration-200 motion-reduce:transition-none group-data-[state=open]:rotate-90" />
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-3">
+                  {cancelledGroup.map((b) => <BookingCard key={b.id} b={b} />)}
+                </CollapsibleContent>
+              </Collapsible>
             )}
 
             {/* Completed — collapsible, closed by default */}
