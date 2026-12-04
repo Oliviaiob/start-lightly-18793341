@@ -2987,6 +2987,7 @@ export type Database = {
           cancellation_reason: string | null
           cancellation_within_24h: boolean | null
           cancelled_at: string | null
+          cancelled_by: string | null
           candidate_id: string | null
           charge_rate: number | null
           client_id: string | null
@@ -3009,6 +3010,7 @@ export type Database = {
           status: string | null
           temp_shift_id: string | null
           total_amount: number | null
+          unavailable_until: string | null
           visibility_expires_at: string | null
         }
         ComputedFields: never
@@ -3018,6 +3020,7 @@ export type Database = {
           cancellation_reason?: string | null
           cancellation_within_24h?: boolean | null
           cancelled_at?: string | null
+          cancelled_by?: string | null
           candidate_id?: string | null
           charge_rate?: number | null
           client_id?: string | null
@@ -3040,6 +3043,7 @@ export type Database = {
           status?: string | null
           temp_shift_id?: string | null
           total_amount?: number | null
+          unavailable_until?: string | null
           visibility_expires_at?: string | null
         }
         Update: {
@@ -3048,6 +3052,7 @@ export type Database = {
           cancellation_reason?: string | null
           cancellation_within_24h?: boolean | null
           cancelled_at?: string | null
+          cancelled_by?: string | null
           candidate_id?: string | null
           charge_rate?: number | null
           client_id?: string | null
@@ -3070,6 +3075,7 @@ export type Database = {
           status?: string | null
           temp_shift_id?: string | null
           total_amount?: number | null
+          unavailable_until?: string | null
           visibility_expires_at?: string | null
         }
         Relationships: [
@@ -3842,6 +3848,12 @@ export type Database = {
           p_temp_shift_ids: string[]
         }
         Returns: Json
+      }
+      candidate_booking_filled_shifts: {
+        Args: { p_booking_id: string }
+        Returns: {
+          temp_shift_id: string
+        }[]
       }
       candidate_shift_bookings: {
         Args: { p_ids: string[] }
