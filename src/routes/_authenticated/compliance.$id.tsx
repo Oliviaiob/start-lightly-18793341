@@ -8,6 +8,7 @@ import {
   Upload, FileText, RefreshCw, ExternalLink, Smartphone, Sparkles, Copy,
   Mail, Link2, BanIcon, PartyPopper, ChevronRight, Trash2, Plus, X, Bell, Layers, CheckCheck, SkipForward, Loader2,
   Send, Inbox, UploadCloud, CheckCircle2, XCircle, RotateCcw, Pencil, AlertCircle,
+  Activity, ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { WorkflowPanel, type WorkflowStateData, type WorkflowActivityData, type ActionOwner, type DerivedWorkflowState } from "@/components/workflow-panel";
@@ -96,12 +97,32 @@ type ReferenceRecord = {
   recruiter_notes: string | null;
   approval_status: string | null; approved_by: string | null;
   approved_at: string | null; rejection_reason: string | null;
+  created_at: string | null;
 };
 
 type DocumentRecord = {
   id: string; document_type: string | null; file_name: string | null;
   file_url: string | null; status: string | null; uploaded_at: string | null;
   file_size: number | null;
+};
+
+type CandidateActivityItem = {
+  id: string;
+  label: string;
+  at: string;
+  source: "document" | "reference" | "availability" | "time_off";
+};
+
+type AvailabilitySubmission = {
+  id: string;
+  week_starting: string;
+  submitted_at: string;
+};
+
+type TimeOffEntry = {
+  id: string;
+  title: string | null;
+  created_at: string;
 };
 
 type CandidateQualification = {
@@ -728,6 +749,9 @@ function Page() {
   const [workflowAvailable, setWorkflowAvailable] = useState(true);
   const [qualifications, setQualifications] = useState<CandidateQualification[]>([]);
   const [savingQual, setSavingQual] = useState<string | null>(null);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [availabilitySubmissions, setAvailabilitySubmissions] = useState<AvailabilitySubmission[]>([]);
+  const [timeOffEntries, setTimeOffEntries] = useState<TimeOffEntry[]>([]);
 
   // Batch upload state
   type BatchFileStatus = 'classifying' | 'ready' | 'conflict' | 'uploading' | 'done' | 'skipped' | 'error';
@@ -749,13 +773,15 @@ function Page() {
   const loadAll = async (opts?: { preserveScroll?: boolean }) => {
     const savedScroll = opts?.preserveScroll ? window.scrollY : null;
     setLoading(true);
-    const [candRes, clRes, docsRes, refsRes, msgRes, qualsRes] = await Promise.all([
+    const [candRes, clRes, docsRes, refsRes, msgRes, qualsRes, availabilityRes, timeOffRes] = await Promise.all([
       supabase.from("candidates").select("id,first_name,last_name,email,phone,qualification_level,status_temp,source,dbs_next_check_due,paediatric_first_aid_expiry,onboarding_email_sent_at,bank_details_token").eq("id", id).maybeSingle(),
       supabase.from("compliance_checklists").select("*").eq("candidate_id", id).maybeSingle(),
       supabase.from("candidate_documents").select("id,document_type,file_name,file_url,status,uploaded_at,file_size").eq("candidate_id", id).order("uploaded_at", { ascending: false }),
       supabase.from("references").select("*").eq("candidate_id", id).order("ref_number", { ascending: true }),
       (supabase as any).from("messages").select("content,direction,created_at").eq("candidate_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("candidate_qualifications").select("*").eq("candidate_id", id).order("created_at", { ascending: true }),
+      (supabase as any).from("candidate_availability_submissions").select("id,week_starting,submitted_at").eq("candidate_id", id).order("submitted_at", { ascending: false }).limit(20),
+      (supabase as any).from("candidate_time_off").select("id,title,created_at").eq("candidate_id", id).order("created_at", { ascending: false }).limit(20),
     ]);
     // Load workflow engine data (graceful fallback if migration not yet run)
     if (workflowAvailable) {
@@ -791,6 +817,8 @@ function Page() {
     setReferences((refsRes.data as ReferenceRecord[]) ?? []);
     setLastMessage((msgRes as any)?.data ?? null);
     setQualifications((qualsRes as any)?.data ?? []);
+    setAvailabilitySubmissions((availabilityRes as any)?.data ?? []);
+    setTimeOffEntries((timeOffRes as any)?.data ?? []);
     setLoading(false);
     if (savedScroll !== null) {
       setTimeout(() => window.scrollTo({ top: savedScroll, behavior: "instant" }), 50);
@@ -1271,6 +1299,44 @@ function Page() {
   };
   const pct = p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
 
+  const candidateActivity: CandidateActivityItem[] = [
+    ...docs.filter((doc) => doc.uploaded_at).map((doc) => {
+      const documentLabel = CHECKLIST_ITEMS.find((item) => item.key === doc.document_type)?.label
+        ?? (doc.document_type === "qualification_certificate" || doc.document_type === "qualification_certificates"
+          ? "Qualification Certificate"
+          : doc.document_type?.replaceAll("_", " ") ?? "Document");
+      const isReupload = docs.some((other) =>
+        other.id !== doc.id
+        && other.document_type === doc.document_type
+        && Date.parse(other.uploaded_at ?? "") < Date.parse(doc.uploaded_at ?? ""),
+      );
+      return {
+        id: `document-${doc.id}`,
+        label: `${isReupload ? "Re-uploaded" : "Uploaded"} ${documentLabel}`,
+        at: doc.uploaded_at!,
+        source: "document" as const,
+      };
+    }),
+    ...references.filter((reference) => reference.created_at).map((reference) => ({
+      id: `reference-${reference.id}`,
+      label: `Submitted ${reference.ref_type === "character" ? "Character Reference" : `Work Reference ${reference.ref_number ?? ""}`} details`.trim(),
+      at: reference.created_at!,
+      source: "reference" as const,
+    })),
+    ...availabilitySubmissions.map((submission) => ({
+      id: `availability-${submission.id}`,
+      label: `Submitted availability for week beginning ${fmtDate(submission.week_starting)}`,
+      at: submission.submitted_at,
+      source: "availability" as const,
+    })),
+    ...timeOffEntries.map((entry) => ({
+      id: `time-off-${entry.id}`,
+      label: `Added time off${entry.title ? `: ${entry.title}` : ""}`,
+      at: entry.created_at,
+      source: "time_off" as const,
+    })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 50);
+
   if (loading) return <div className="max-w-[900px] mx-auto pt-16 text-center text-muted-foreground">Loading…</div>;
   if (!candidate) return <div className="max-w-[900px] mx-auto pt-16 text-center text-muted-foreground">Candidate not found.</div>;
 
@@ -1335,6 +1401,48 @@ function Page() {
         references={references}
         lastMessage={lastMessage}
       />
+
+      {/* Candidate activity */}
+      <div className="bg-card rounded-2xl shadow-[var(--shadow-card)] overflow-hidden">
+        <button
+          onClick={() => setActivityOpen((open) => !open)}
+          aria-expanded={activityOpen}
+          aria-controls="candidate-latest-activity"
+          className="w-full flex items-center justify-between px-5 py-3.5 text-left hover:bg-muted/30 transition-colors"
+        >
+          <div className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-teal-foreground" />
+            <span className="text-sm font-semibold">Latest Activity</span>
+            <span className="text-xs text-muted-foreground ml-1">({candidateActivity.length} candidate actions)</span>
+          </div>
+          <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${activityOpen ? "rotate-180" : ""}`} />
+        </button>
+        {activityOpen && (
+          <div id="candidate-latest-activity" className="border-t">
+            {candidateActivity.length === 0 ? (
+              <p className="px-5 py-5 text-sm text-muted-foreground">No candidate activity recorded yet.</p>
+            ) : (
+              <ul className="divide-y">
+                {candidateActivity.map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-4 px-5 py-3 text-sm">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className={`flex-shrink-0 h-1.5 w-1.5 rounded-full ${
+                        item.source === "document" ? "bg-teal"
+                          : item.source === "reference" ? "bg-purple-400"
+                            : item.source === "availability" ? "bg-blue-400" : "bg-amber-400"
+                      }`} />
+                      <span className="text-foreground truncate">{item.label}</span>
+                    </div>
+                    <time dateTime={item.at} className="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                      {fmtDateTime(item.at)}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Batch upload hidden input */}
       <input

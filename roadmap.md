@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Collapse compliance Latest Activity panels by default and add recent-activity markers to candidate rows.
+- [x] Add a timestamped candidate activity feed to each candidate compliance page.
+- [x] Verify compliance activity behaviour: four targeted tests, TypeScript and preview builds passed; signed-in visual checks unavailable because this project uses user-managed authentication.
+
 - [x] Rename client name labels and add optional candidate-facing display name to Add/Edit Client.
 - [x] Apply display-name fallback to shared candidate reads and CRM invitation/decision/cancellation notifications without changing internal names.
 - [x] Verify name rules with rollback-only database tests; signed-in Add/Edit Client checks unavailable because this user-managed login service cannot supply a test session.

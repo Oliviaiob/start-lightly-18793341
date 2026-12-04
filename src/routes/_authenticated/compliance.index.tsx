@@ -26,7 +26,7 @@ type ActivityItem = {
   candidateName: string;
   label: string;
   at: string;
-  source: "document" | "reference";
+  source: "document" | "reference" | "availability" | "time_off";
 };
 
 const DOC_LABELS: Record<string, string> = {
@@ -169,8 +169,9 @@ function Page() {
   const [activeFilter, setActiveFilter] = useState<FilterKey>("all");
   const [q, setQ] = useState("");
   const [showAdd, setShowAdd] = useState(false);
-  const [activityOpen, setActivityOpen] = useState(true);
+  const [activityOpen, setActivityOpen] = useState(false);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
+  const [activityCandidateIds, setActivityCandidateIds] = useState<Set<string>>(new Set());
   const [resubmittedIds, setResubmittedIds] = useState<Set<string>>(new Set());
 
   const load = async () => {
@@ -191,8 +192,8 @@ function Page() {
     }));
     setCandidates(mapped);
 
-    // Load recent activity: document uploads + reference submissions
-    const [{ data: docData }, { data: refData }, resubIds] = await Promise.all([
+    // Load recent candidate actions: documents, references, availability and time off
+    const [{ data: docData }, { data: refData }, { data: availabilityData }, { data: timeOffData }, resubIds] = await Promise.all([
       (supabase as any)
         .from("candidate_documents")
         .select("id, candidate_id, document_type, file_name, uploaded_at, candidates(first_name, last_name)")
@@ -202,6 +203,16 @@ function Page() {
       (supabase as any)
         .from("references")
         .select("id, candidate_id, ref_type, ref_number, created_at, candidates(first_name, last_name)")
+        .order("created_at", { ascending: false })
+        .limit(20),
+      (supabase as any)
+        .from("candidate_availability_submissions")
+        .select("id, candidate_id, week_starting, submitted_at, candidates(first_name, last_name)")
+        .order("submitted_at", { ascending: false })
+        .limit(20),
+      (supabase as any)
+        .from("candidate_time_off")
+        .select("id, candidate_id, title, created_at, candidates(first_name, last_name)")
         .order("created_at", { ascending: false })
         .limit(20),
       fetchResubmittedCandidateIds(supabase),
@@ -223,8 +234,27 @@ function Page() {
       at: r.created_at,
       source: "reference",
     }));
-    const merged = [...docItems, ...refItems].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()).slice(0, 20);
-    setActivity(merged);
+    const availabilityItems: ActivityItem[] = (availabilityData ?? []).map((a: any) => ({
+      id: `availability-${a.id}`,
+      candidateId: a.candidate_id,
+      candidateName: `${a.candidates?.first_name ?? ""} ${a.candidates?.last_name ?? ""}`.trim() || "Unknown",
+      label: `submitted availability for week beginning ${fmtShort(a.week_starting)}`,
+      at: a.submitted_at,
+      source: "availability",
+    }));
+    const timeOffItems: ActivityItem[] = (timeOffData ?? []).map((t: any) => ({
+      id: `time-off-${t.id}`,
+      candidateId: t.candidate_id,
+      candidateName: `${t.candidates?.first_name ?? ""} ${t.candidates?.last_name ?? ""}`.trim() || "Unknown",
+      label: `added time off${t.title ? `: ${t.title}` : ""}`,
+      at: t.created_at,
+      source: "time_off",
+    }));
+    const allActivity = [...docItems, ...refItems, ...availabilityItems, ...timeOffItems]
+      .filter((item) => item.at && item.candidateId)
+      .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+    setActivityCandidateIds(new Set(allActivity.map((item) => item.candidateId)));
+    setActivity(allActivity.slice(0, 20));
     setLoading(false);
   };
 
@@ -306,6 +336,8 @@ function Page() {
         <Card className="rounded-2xl border-transparent shadow-[var(--shadow-card)] bg-card overflow-hidden">
           <button
             onClick={() => setActivityOpen(o => !o)}
+            aria-expanded={activityOpen}
+            aria-controls="compliance-latest-activity"
             className="w-full flex items-center justify-between px-5 py-3.5 text-left hover:bg-muted/30 transition-colors"
           >
             <div className="flex items-center gap-2">
@@ -316,11 +348,15 @@ function Page() {
             <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${activityOpen ? "rotate-180" : ""}`} />
           </button>
           {activityOpen && (
-            <ul className="divide-y border-t">
+            <ul id="compliance-latest-activity" className="divide-y border-t">
               {activity.map((item) => (
                 <li key={item.id} className="flex items-center justify-between px-5 py-2.5 hover:bg-muted/20 transition-colors text-sm">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className={`flex-shrink-0 h-1.5 w-1.5 rounded-full ${item.source === "document" ? "bg-teal" : "bg-purple-400"}`} />
+                    <span className={`flex-shrink-0 h-1.5 w-1.5 rounded-full ${
+                      item.source === "document" ? "bg-teal"
+                        : item.source === "reference" ? "bg-purple-400"
+                          : item.source === "availability" ? "bg-blue-400" : "bg-amber-400"
+                    }`} />
                     <span className="font-medium text-foreground flex-shrink-0">{item.candidateName}</span>
                     <span className="text-muted-foreground truncate">{item.label}</span>
                   </div>
@@ -412,11 +448,15 @@ function Page() {
                           <div className="min-w-0">
                             <div className="font-medium text-sm truncate flex items-center gap-1.5">
                               <span className="truncate">{fullName(c)}</span>
-                              {resubmittedIds.has(c.id) && (
+                              {resubmittedIds.has(c.id) ? (
                                 <span className="inline-flex items-center gap-1 h-4 px-1.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
                                   <RotateCcw className="h-2.5 w-2.5" /> Re-submitted
                                 </span>
-                              )}
+                              ) : activityCandidateIds.has(c.id) ? (
+                                <span className="inline-flex items-center gap-1 h-4 px-1.5 rounded-full text-[10px] font-semibold bg-teal/10 text-teal-foreground border border-teal/20 shrink-0">
+                                  <Activity className="h-2.5 w-2.5" /> Updated
+                                </span>
+                              ) : null}
                             </div>
                             <div className="text-[10px] text-muted-foreground flex items-center gap-1.5">
                               {c.source === "app" ? <><Smartphone className="h-2.5 w-2.5 text-teal" /><span className="text-teal font-medium">App</span></> : <span>Manual</span>}
