@@ -1,5 +1,10 @@
 # Roadmap
 
+- [x] Rename client name labels and add optional candidate-facing display name to Add/Edit Client.
+- [x] Apply display-name fallback to shared candidate reads and CRM invitation/decision/cancellation notifications without changing internal names.
+- [x] Verify name rules with rollback-only database tests; signed-in Add/Edit Client checks unavailable because this user-managed login service cannot supply a test session.
+- [ ] Update Burro App's legacy `notify-new-shift` push sender to select `display_name` and use its trimmed value before `company_name` in both client lookups. Blocked: cross-project snapshots are read-only, and importing its function here is not permitted; open Burro App to make this remaining change.
+
 - [x] Remove automatic shift invitations on booking/shift creation; rollback-only database checks verified empty applications on create/update, manual invites, and independent applications; signed-in viewing unavailable.
 
 - [x] Separate recruiter shift invitations from candidate applications; database invitation/acceptance/application checks and eligibility tests passed; signed-in UI verification unavailable for the user-managed login service.

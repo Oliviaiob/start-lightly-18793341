@@ -1500,6 +1500,7 @@ export type Database = {
           contact_phone: string | null
           created_at: string | null
           created_by: string | null
+          display_name: string | null
           id: string
           last_activity_date: string | null
           latitude: number | null
@@ -1526,6 +1527,7 @@ export type Database = {
           contact_phone?: string | null
           created_at?: string | null
           created_by?: string | null
+          display_name?: string | null
           id?: string
           last_activity_date?: string | null
           latitude?: number | null
@@ -1551,6 +1553,7 @@ export type Database = {
           contact_phone?: string | null
           created_at?: string | null
           created_by?: string | null
+          display_name?: string | null
           id?: string
           last_activity_date?: string | null
           latitude?: number | null
@@ -3862,6 +3865,10 @@ export type Database = {
         Returns: {
           temp_shift_id: string
         }[]
+      }
+      candidate_client_name: {
+        Args: { company_name: string; display_name: string }
+        Returns: string
       }
       candidate_open_shifts: {
         Args: Record<PropertyKey, never>

@@ -50,6 +50,7 @@ const ALL = "__all__";
 
 const EMPTY_FORM = {
   company_name: "",
+  display_name: "",
   client_type: "nursery",
   contact_name: "",
   status: "prospect",
@@ -146,12 +147,13 @@ function AddClientModal({
 
   const handleSave = async () => {
     if (!form.company_name.trim()) {
-      toast.error("Company name is required");
+      toast.error("Company / Client name is required");
       return;
     }
     setSaving(true);
     const payload: Record<string, unknown> = {
       company_name: form.company_name.trim(),
+      display_name: form.display_name.trim() || null,
       client_type: form.client_type,
       contact_name: form.contact_name.trim() || null,
       status: form.status,
@@ -195,14 +197,20 @@ function AddClientModal({
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-4 mt-2">
-          <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Company name *</label>
+          <div className="space-y-1 col-span-2">
+            <label htmlFor="add-client-company-name" className="text-xs font-medium text-muted-foreground">Company / Client name *</label>
             <Input
+              id="add-client-company-name"
               value={form.company_name}
               onChange={(e) => set("company_name", e.target.value)}
               placeholder="Little Stars Nursery"
               className="h-10"
             />
+          </div>
+          <div className="space-y-1 col-span-2">
+            <label htmlFor="add-client-display-name" className="text-xs font-medium text-muted-foreground">Display name (for candidates)</label>
+            <Input id="add-client-display-name" value={form.display_name} onChange={(e) => set("display_name", e.target.value)} aria-describedby="add-client-display-name-help" className="h-10" />
+            <p id="add-client-display-name-help" className="text-xs text-muted-foreground">If left blank, the Company / Client name will be shown to candidates.</p>
           </div>
           <div className="space-y-1">
             <label className="text-xs font-medium text-muted-foreground">Client type</label>
@@ -501,7 +509,7 @@ function Page() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-[11px] uppercase tracking-[0.1em] text-muted-foreground border-b">
-                <th className="text-left font-semibold py-3 px-4">Client</th>
+                <th className="text-left font-semibold py-3 px-4">Company / Client name</th>
                 <th className="text-left font-semibold py-3 px-3">Type</th>
                 <th className="text-left font-semibold py-3 px-3">Status</th>
                 <th className="text-left font-semibold py-3 px-3">Location</th>

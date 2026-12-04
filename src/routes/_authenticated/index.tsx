@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { brandHead } from "@/lib/brand";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -19,6 +20,7 @@ import { NotesCard } from "@/components/notes-card";
 import { useEffectiveScope, useScope } from "@/contexts/scope-context";
 
 export const Route = createFileRoute("/_authenticated/")({
+  head: () => brandHead("Dashboard"),
   component: Dashboard,
 });
 

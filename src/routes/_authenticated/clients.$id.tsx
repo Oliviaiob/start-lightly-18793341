@@ -37,6 +37,7 @@ export const Route = createFileRoute("/_authenticated/clients/$id")({
 type Client = {
   id: string;
   company_name: string;
+  display_name: string | null;
   client_type: string | null;
   contact_name: string | null;
   contact_email: string | null;
@@ -237,6 +238,7 @@ function Page() {
     setSaving(true);
     const { error } = await supabase.from("clients").update({
       company_name: draft.company_name,
+      display_name: draft.display_name?.trim() || null,
       client_type: draft.client_type,
       contact_name: draft.contact_name || null,
       contact_email: draft.contact_email || null,
@@ -359,8 +361,12 @@ function Page() {
             <div className="p-5 grid grid-cols-2 gap-4">
               {editing ? (
                 <>
-                  <Field label="Company name *">
-                    <Input value={draft.company_name ?? ""} onChange={(e) => setD("company_name", e.target.value)} className="h-10" />
+                  <Field label="Company / Client name *" className="col-span-2">
+                    <Input aria-label="Company / Client name" value={draft.company_name ?? ""} onChange={(e) => setD("company_name", e.target.value)} className="h-10" />
+                  </Field>
+                  <Field label="Display name (for candidates)" className="col-span-2">
+                    <Input aria-label="Display name (for candidates)" aria-describedby="edit-client-display-name-help" value={draft.display_name ?? ""} onChange={(e) => setD("display_name", e.target.value)} className="h-10" />
+                    <p id="edit-client-display-name-help" className="text-xs text-muted-foreground">If left blank, the Company / Client name will be shown to candidates.</p>
                   </Field>
                   <Field label="Client type">
                     <Select value={draft.client_type ?? "nursery"} onValueChange={(v) => setD("client_type", v)}>

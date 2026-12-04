@@ -2139,7 +2139,7 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
             <RefField label="Referee Phone" value={form.referee_phone} onChange={v => set("referee_phone", v)} />
             {form.ref_type === "work" ? (<>
               <RefField label="Their Job Title" value={form.referee_job_title} onChange={v => set("referee_job_title", v)} />
-              <RefField label="Company Name" value={form.company_name} onChange={v => set("company_name", v)} />
+              <RefField label="Company / Client name" value={form.company_name} onChange={v => set("company_name", v)} />
               <RefField label="Candidate's Job Title There" value={form.candidate_position} onChange={v => set("candidate_position", v)} />
               <RefField label="Start Date" value={form.employment_start_date} onChange={v => set("employment_start_date", v)} type="date" />
               <RefField label="End Date" value={form.employment_end_date} onChange={v => set("employment_end_date", v)} type="date" disabled={form.is_current_role} />
@@ -2405,7 +2405,7 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
                       <RefField label="Referee Phone" value={editForm.referee_phone ?? ""} onChange={v => setEdit("referee_phone", v)} />
                       {ref.ref_type === "work" ? (<>
                         <RefField label="Their Job Title" value={editForm.referee_job_title ?? ""} onChange={v => setEdit("referee_job_title", v)} />
-                        <RefField label="Company Name" value={editForm.company_name ?? ""} onChange={v => setEdit("company_name", v)} />
+                        <RefField label="Company / Client name" value={editForm.company_name ?? ""} onChange={v => setEdit("company_name", v)} />
                         <RefField label="Candidate's Job Title There" value={editForm.candidate_position ?? ""} onChange={v => setEdit("candidate_position", v)} />
                         <RefField label="Start Date" value={editForm.employment_start_date ?? ""} onChange={v => setEdit("employment_start_date", v)} type="date" />
                         <RefField label="End Date" value={editForm.employment_end_date ?? ""} onChange={v => setEdit("employment_end_date", v)} type="date" disabled={editForm.is_current_role ?? false} />

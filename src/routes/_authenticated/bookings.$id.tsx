@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { candidateClientName } from "@/lib/client-names";
 import { hasCandidateResponded, shiftApplicationLabel } from "@/lib/shift-applications";
 import {
   buildShiftCancelledByRecruiterMessage,
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/_authenticated/bookings/$id")({
 
 type Booking = {
   id: string; client_id: string | null; client_name: string | null;
+  candidate_client_name: string | null;
   branch_id: string | null; branch_name: string | null;
   qualification_required: string | null; notes: string | null; status: string;
   created_by_name: string | null;
@@ -461,7 +463,7 @@ function Page() {
 
   const loadAll = async () => {
     const [bRes, sRes, slRes, soRes, invRes, actLogRes] = await Promise.all([
-      supabase.from("bookings").select(`id,client_id,branch_id,qualification_required,notes,status,clients(company_name),client_branches(branch_name),profiles!created_by(first_name,last_name)`).eq("id", id).maybeSingle(),
+      supabase.from("bookings").select(`id,client_id,branch_id,qualification_required,notes,status,clients(company_name,display_name),client_branches(branch_name),profiles!created_by(first_name,last_name)`).eq("id", id).maybeSingle(),
       supabase.from("temp_shifts").select(`id,shift_date,shift_type,start_time,end_time,qualification_required,status,shift_status,candidate_id,rate_per_hour,charge_rate,total_hours,notes,candidates(first_name,last_name,phone)`).eq("booking_id", id).order("shift_date"),
       supabase.from("shift_shortlist").select(`id,shift_id,candidate_id,status,source,booking_id,candidates(first_name,last_name,phone,qualification_level,has_dbs)`).eq("booking_id", id),
       supabase.from("shift_offers").select("candidate_id,temp_shift_id,shift_date,source,status,candidates(first_name,last_name,phone,qualification_level,has_dbs)").eq("booking_group_id", id).not("status", "in", '("withdrawn","cancelled")'),
@@ -473,6 +475,7 @@ function Page() {
     const b = bRes.data as any;
     setBooking({
       id: b.id, client_id: b.client_id, client_name: b.clients?.company_name ?? null,
+      candidate_client_name: candidateClientName(b.clients),
       branch_id: b.branch_id, branch_name: b.client_branches?.branch_name ?? null,
       qualification_required: b.qualification_required, notes: b.notes,
       status: b.status ?? "active",
@@ -644,7 +647,7 @@ function Page() {
         candidate_id: candidateId,
         type: "shift_confirmed",
         title: "Shift Confirmed",
-        body: buildShiftConfirmedMessage(shift.shift_date, booking?.client_name ?? "the client"),
+        body: buildShiftConfirmedMessage(shift.shift_date, booking?.candidate_client_name ?? "the client"),
         link_to: "/shifts",
         read: false,
       });
@@ -669,7 +672,7 @@ function Page() {
         candidate_id: candidateId,
         type: "shift_rejected",
         title: "Shift Application Update",
-        body: buildShiftRejectedMessage(shift.shift_date, booking?.client_name ?? "the client"),
+        body: buildShiftRejectedMessage(shift.shift_date, booking?.candidate_client_name ?? "the client"),
         link_to: "/shifts",
         read: false,
       });
@@ -696,8 +699,8 @@ function Page() {
       type: "shift_rejected",
       title: "Shift Application Update",
       body: firstShift
-        ? buildShiftRejectedMessage(firstShift.shift_date, booking?.client_name ?? "the client")
-        : `Your application at ${booking?.client_name ?? "the client"} was not successful. We hope to find you another shift soon.`,
+        ? buildShiftRejectedMessage(firstShift.shift_date, booking?.candidate_client_name ?? "the client")
+        : `Your application at ${booking?.candidate_client_name ?? "the client"} was not successful. We hope to find you another shift soon.`,
       link_to: "/shifts",
       read: false,
     });
@@ -719,7 +722,7 @@ function Page() {
         candidate_id: candidateId,
         type: "shift_cancelled",
         title: "Shift Cancelled",
-        body: buildShiftCancelledByRecruiterMessage(shift.shift_date, booking?.client_name ?? "the client"),
+        body: buildShiftCancelledByRecruiterMessage(shift.shift_date, booking?.candidate_client_name ?? "the client"),
         link_to: "/shifts",
         read: false,
       });

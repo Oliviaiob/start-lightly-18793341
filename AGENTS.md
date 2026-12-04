@@ -15,3 +15,4 @@
 - Booking and shift writes must not create candidate offers; only the explicit invitation RPC and candidate application workflow create them, preventing automatic invitation broadcasts.
 - Use `src/lib/shift-applications.ts` to distinguish candidate responses from unanswered invitations in booking displays; render invitations from offers without inserting shortlist rows.
 - Use the shared quarter-hour time input for booking date and per-date time selections; explicit minute choices avoid browser-native time pickers ignoring minute steps.
+- Resolve candidate-facing client names in the shared database function/RPC projections and `src/lib/client-names.ts` for CRM-sent notifications, preserving response keys for candidate-app compatibility; internal queries continue reading the stored company name.

@@ -25,7 +25,7 @@ serve(async (req) => {
     // Get shift details + client name
     const { data: shift } = await supabase
       .from("temp_shifts")
-      .select("candidate_id, shift_date, client_id, clients(company_name)")
+      .select("candidate_id, shift_date, client_id, clients(company_name, display_name)")
       .eq("id", shift_id)
       .single();
 
@@ -37,7 +37,8 @@ serve(async (req) => {
 
     const candidateId = shift.candidate_id;
     const shiftDate: string = shift.shift_date;
-    const clientName = (shift.clients as any)?.company_name ?? "the client";
+    const client = shift.clients as { company_name?: string; display_name?: string | null } | null;
+    const clientName = client?.display_name?.trim() || client?.company_name || "the client";
 
     const dateLabel = new Date(shiftDate + "T00:00:00").toLocaleDateString("en-GB", {
       weekday: "long", day: "numeric", month: "long",
