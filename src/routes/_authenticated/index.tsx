@@ -444,7 +444,17 @@ function Dashboard() {
                       {s.shift_date ? new Date(s.shift_date).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "—"}
                     </span>
                     {(s.shift_status || s.status) && (
-                      <Badge variant="secondary" className="text-[10px]">{s.shift_status || s.status}</Badge>
+                      <Badge
+                        variant={
+                          (s.shift_status || s.status) === "unfilled" ? "shift-unfilled"
+                            : (s.shift_status || s.status) === "confirmed" ? "shift-confirmed"
+                            : ["pending", "accepted", "offered"].includes(s.shift_status || s.status || "") ? "shift-pending"
+                            : ["cancelled", "declined", "rejected"].includes(s.shift_status || s.status || "") ? "shift-cancelled"
+                            : (s.shift_status || s.status) === "completed" ? "shift-completed"
+                            : "shift-inactive"
+                        }
+                        className="text-[10px]"
+                      >{s.shift_status || s.status}</Badge>
                     )}
                   </div>
                 </li>

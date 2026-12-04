@@ -14,6 +14,12 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
         outline: "text-foreground",
+        "shift-unfilled": "border-transparent bg-highlight text-navy",
+        "shift-confirmed": "border-transparent bg-success text-navy",
+        "shift-pending": "border-transparent bg-secondary text-secondary-foreground",
+        "shift-cancelled": "border-transparent bg-warning text-navy",
+        "shift-completed": "border-transparent bg-navy text-navy-foreground",
+        "shift-inactive": "border-transparent bg-muted text-muted-foreground",
       },
     },
     defaultVariants: {
