@@ -32,7 +32,7 @@ const DOC_LABELS: Record<string, string> = {
   proof_of_id: "Proof of ID",
   proof_of_address_1: "Proof of Address 1",
   proof_of_address_2: "Proof of Address 2",
-  passport_photo: "Passport Photo",
+  passport_photo: "Profile Photo",
   dbs_certificate: "DBS Certificate",
   right_to_work: "Right to Work",
   ni_number_check: "NI Number",

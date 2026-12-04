@@ -30,7 +30,7 @@ type ItemStatus = "not_submitted" | "uploaded" | "approved" | "rejected" | "not_
 
 const CHECKLIST_ITEMS: { key: ChecklistKey; label: string; group: string; required: boolean }[] = [
   { key: "proof_of_id",              label: "Proof of ID",              group: "Identity",   required: true  },
-  { key: "passport_photo",           label: "Passport Photo",           group: "Identity",   required: true  },
+  { key: "passport_photo",           label: "Profile Photo",            group: "Identity",   required: true  },
   { key: "proof_of_address_1",       label: "Proof of Address (1 of 2)",group: "Identity",   required: true  },
   { key: "proof_of_address_2",       label: "Proof of Address (2 of 2)",group: "Identity",   required: false },
   { key: "right_to_work",            label: "Right to Work",            group: "RTW",        required: true  },
@@ -834,7 +834,7 @@ function Page() {
   // ── Batch upload helpers ──────────────────────────────────────────────────
 
   const DETECTED_TYPE_LABELS: Record<string, string> = {
-    proof_of_id: 'Proof of ID', passport_photo: 'Passport Photo',
+    proof_of_id: 'Proof of ID', passport_photo: 'Profile Photo',
     proof_of_address: 'Proof of Address', right_to_work: 'Right to Work',
     ni_number_check: 'NI Number', dbs_certificate: 'DBS Certificate',
     dbs_update_service: 'DBS Update Service', childrens_barred_list: "Children's Barred List",
@@ -1453,7 +1453,7 @@ function Page() {
             <div className="flex-1 overflow-y-auto p-4 space-y-2">
               {batchItems.map(item => {
                 const typeLabel = item.detectedType ? (item.detectedType === 'unknown' ? 'Unknown type' : (
-                  { proof_of_id:'Proof of ID', passport_photo:'Passport Photo', proof_of_address:'Proof of Address',
+                  { proof_of_id:'Proof of ID', passport_photo:'Profile Photo', proof_of_address:'Proof of Address',
                     right_to_work:'Right to Work', ni_number_check:'NI Number', dbs_certificate:'DBS Certificate',
                     dbs_update_service:'DBS Update Service', childrens_barred_list:"Children's Barred List",
                     safeguarding_training_cert:'Safeguarding Training', paediatric_first_aid_cert:'Paediatric First Aid',
@@ -1461,7 +1461,7 @@ function Page() {
                     work_reference:'Work Reference', character_reference:'Character Reference' }[item.detectedType] ?? item.detectedType
                 )) : null;
                 const slotLabel = item.resolvedKey && item.resolvedKey !== 'unknown' && item.resolvedKey !== 'qualification_certificate'
-                  ? ({ proof_of_id:'Proof of ID', passport_photo:'Passport Photo', proof_of_address_1:'Proof of Address 1',
+                  ? ({ proof_of_id:'Proof of ID', passport_photo:'Profile Photo', proof_of_address_1:'Proof of Address 1',
                        proof_of_address_2:'Proof of Address 2', right_to_work:'Right to Work', ni_number_check:'NI Number',
                        dbs_certificate:'DBS Certificate', dbs_update_service_check:'DBS Update Service',
                        childrens_barred_list:"Children's Barred List", safeguarding_training_cert:'Safeguarding Training',
@@ -1774,7 +1774,7 @@ function buildBlockers(
 
   // Identity
   addDocBlocker("proof_of_id", "Proof of ID");
-  addDocBlocker("passport_photo", "Passport Photo");
+  addDocBlocker("passport_photo", "Profile Photo");
   addDocBlocker("proof_of_address_1", "Proof of Address (1)");
   addDocBlocker("proof_of_address_2", "Proof of Address (2)");
   // RTW
