@@ -12,5 +12,6 @@
 - Keep brand identity and asset URLs in `src/lib/brand.ts` and colours in `src/styles.css`; shared sources keep pages, exports, and metadata consistent without renaming persisted identifiers.
 - Use `src/lib/candidate-sectors.ts` for selectable candidate sectors and industry preferences so forms and filters offer the same ordered choices.
 - Recruiter shift invitations use the public invoker RPC backed by a staff-authorised private function; keep invitation creation atomic and reuse the existing offer notification and acceptance triggers.
+- Booking and shift writes must not create candidate offers; only the explicit invitation RPC and candidate application workflow create them, preventing automatic invitation broadcasts.
 - Use `src/lib/shift-applications.ts` to distinguish candidate responses from unanswered invitations in booking displays; render invitations from offers without inserting shortlist rows.
 - Use the shared quarter-hour time input for booking date and per-date time selections; explicit minute choices avoid browser-native time pickers ignoring minute steps.
