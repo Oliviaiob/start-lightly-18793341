@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Read candidate app payment submissions and show Outstanding/Submitted instead of the bank-link token status.
+- [x] Remove the bank-details URL and copy-link action; add an on-demand admin payroll view.
+- [x] Verify payment-status and admin-access behaviour: status tests, policy inspection, TypeScript and preview builds passed; signed-in visual checks unavailable with user-managed authentication.
+
 - [x] Collapse compliance Latest Activity panels by default and add recent-activity markers to candidate rows.
 - [x] Add a timestamped candidate activity feed to each candidate compliance page.
 - [x] Verify compliance activity behaviour: four targeted tests, TypeScript and preview builds passed; signed-in visual checks unavailable because this project uses user-managed authentication.

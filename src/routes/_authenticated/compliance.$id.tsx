@@ -6,13 +6,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   ArrowLeft, CheckCircle, AlertTriangle, Clock, Minus, Circle,
   Upload, FileText, RefreshCw, ExternalLink, Smartphone, Sparkles, Copy,
-  Mail, Link2, BanIcon, PartyPopper, ChevronRight, Trash2, Plus, X, Bell, Layers, CheckCheck, SkipForward, Loader2,
+  Mail, Eye, EyeOff, BanIcon, PartyPopper, ChevronRight, Trash2, Plus, X, Bell, Layers, CheckCheck, SkipForward, Loader2,
   Send, Inbox, UploadCloud, CheckCircle2, XCircle, RotateCcw, Pencil, AlertCircle,
   Activity, ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { WorkflowPanel, type WorkflowStateData, type WorkflowActivityData, type ActionOwner, type DerivedWorkflowState } from "@/components/workflow-panel";
 import { getResubmittedDocumentTypes } from "@/lib/resubmitted-documents";
+import { getPaymentDetailsStatus } from "@/lib/payment-details";
 
 export const Route = createFileRoute("/_authenticated/compliance/$id")({
   head: () => brandHead("Candidate Compliance"),
@@ -73,7 +74,17 @@ type Candidate = {
   email: string | null; phone: string | null; qualification_level: string | null;
   status_temp: string | null; source: string | null;
   dbs_next_check_due: string | null; paediatric_first_aid_expiry: string | null;
-  onboarding_email_sent_at: string | null; bank_details_token: string | null;
+  onboarding_email_sent_at: string | null;
+};
+
+type PaymentDetails = {
+  id: string;
+  bank_name: string | null;
+  account_holder: string | null;
+  sort_code: string | null;
+  account_number: string | null;
+  created_at: string | null;
+  updated_at: string | null;
 };
 
 type ChecklistRecord = Record<ChecklistKey, string | null> & {
@@ -752,6 +763,9 @@ function Page() {
   const [activityOpen, setActivityOpen] = useState(false);
   const [availabilitySubmissions, setAvailabilitySubmissions] = useState<AvailabilitySubmission[]>([]);
   const [timeOffEntries, setTimeOffEntries] = useState<TimeOffEntry[]>([]);
+  const [paymentDetails, setPaymentDetails] = useState<PaymentDetails | null>(null);
+  const [paymentDetailsError, setPaymentDetailsError] = useState(false);
+  const [showPaymentDetails, setShowPaymentDetails] = useState(false);
 
   // Batch upload state
   type BatchFileStatus = 'classifying' | 'ready' | 'conflict' | 'uploading' | 'done' | 'skipped' | 'error';
@@ -773,8 +787,8 @@ function Page() {
   const loadAll = async (opts?: { preserveScroll?: boolean }) => {
     const savedScroll = opts?.preserveScroll ? window.scrollY : null;
     setLoading(true);
-    const [candRes, clRes, docsRes, refsRes, msgRes, qualsRes, availabilityRes, timeOffRes] = await Promise.all([
-      supabase.from("candidates").select("id,first_name,last_name,email,phone,qualification_level,status_temp,source,dbs_next_check_due,paediatric_first_aid_expiry,onboarding_email_sent_at,bank_details_token").eq("id", id).maybeSingle(),
+    const [candRes, clRes, docsRes, refsRes, msgRes, qualsRes, availabilityRes, timeOffRes, paymentRes] = await Promise.all([
+      supabase.from("candidates").select("id,first_name,last_name,email,phone,qualification_level,status_temp,source,dbs_next_check_due,paediatric_first_aid_expiry,onboarding_email_sent_at").eq("id", id).maybeSingle(),
       supabase.from("compliance_checklists").select("*").eq("candidate_id", id).maybeSingle(),
       supabase.from("candidate_documents").select("id,document_type,file_name,file_url,status,uploaded_at,file_size").eq("candidate_id", id).order("uploaded_at", { ascending: false }),
       supabase.from("references").select("*").eq("candidate_id", id).order("ref_number", { ascending: true }),
@@ -782,6 +796,7 @@ function Page() {
       supabase.from("candidate_qualifications").select("*").eq("candidate_id", id).order("created_at", { ascending: true }),
       (supabase as any).from("candidate_availability_submissions").select("id,week_starting,submitted_at").eq("candidate_id", id).order("submitted_at", { ascending: false }).limit(20),
       (supabase as any).from("candidate_time_off").select("id,title,created_at").eq("candidate_id", id).order("created_at", { ascending: false }).limit(20),
+      (supabase as any).from("candidate_payment_details").select("id,bank_name,account_holder,sort_code,account_number,created_at,updated_at").eq("candidate_id", id).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     ]);
     // Load workflow engine data (graceful fallback if migration not yet run)
     if (workflowAvailable) {
@@ -819,6 +834,9 @@ function Page() {
     setQualifications((qualsRes as any)?.data ?? []);
     setAvailabilitySubmissions((availabilityRes as any)?.data ?? []);
     setTimeOffEntries((timeOffRes as any)?.data ?? []);
+    setPaymentDetails((paymentRes as any)?.data ?? null);
+    setPaymentDetailsError(Boolean((paymentRes as any)?.error));
+    setShowPaymentDetails(false);
     setLoading(false);
     if (savedScroll !== null) {
       setTimeout(() => window.scrollTo({ top: savedScroll, behavior: "instant" }), 50);
@@ -1298,6 +1316,7 @@ function Page() {
     total: REQUIRED_KEYS.length,
   };
   const pct = p.total > 0 ? Math.round((p.done / p.total) * 100) : 0;
+  const paymentStatus = getPaymentDetailsStatus(paymentDetails);
 
   const candidateActivity: CandidateActivityItem[] = [
     ...docs.filter((doc) => doc.uploaded_at).map((doc) => {
@@ -1752,39 +1771,61 @@ function Page() {
           </div>
 
           {/* Bank Details */}
-          <div className="px-6 py-4 flex items-start gap-4">
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium">Bank Details</p>
-              {candidate.bank_details_token ? (
-                <div className="flex items-center gap-1.5 mt-1">
-                  <Link2 className="h-3 w-3 text-muted-foreground/60 flex-shrink-0" />
-                  <span className="text-xs text-muted-foreground truncate max-w-[340px]">
-                    https://burro-crm.lovable.app/bank-details/{candidate.bank_details_token}
-                  </span>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground mt-0.5">No bank details token generated.</p>
-              )}
+          <div className="px-6 py-4">
+            <div className="flex items-start gap-4">
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium">Bank Details</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {paymentDetails
+                    ? `Submitted through the candidate app${paymentDetails.updated_at ?? paymentDetails.created_at ? ` · ${fmtDateTime(paymentDetails.updated_at ?? paymentDetails.created_at)}` : ""}`
+                    : "Not submitted through the candidate app."}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {paymentDetailsError ? (
+                  <span className="text-xs text-muted-foreground">Status unavailable</span>
+                ) : (
+                  <>
+                    <span className={`inline-flex items-center h-5 px-2 rounded-full text-[10px] font-semibold ${
+                      paymentStatus === "Submitted" ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
+                    }`}>
+                      {paymentStatus}
+                    </span>
+                    {paymentDetails && (
+                      <button
+                        onClick={() => setShowPaymentDetails((show) => !show)}
+                        aria-expanded={showPaymentDetails}
+                        aria-controls="bank-payment-details"
+                        className="inline-flex items-center gap-1 h-7 px-3 rounded-lg border text-xs font-medium hover:bg-muted/40 transition-colors"
+                      >
+                        {showPaymentDetails ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                        {showPaymentDetails ? "Hide details" : "View details"}
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className={`inline-flex items-center h-5 px-2 rounded-full text-[10px] font-semibold ${
-                candidate.bank_details_token ? "bg-amber-100 text-amber-700" : "bg-muted text-muted-foreground"
-              }`}>
-                Pending
-              </span>
-              {candidate.bank_details_token && (
-                <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(
-                      `https://burro-crm.lovable.app/bank-details/${candidate.bank_details_token}`
-                    );
-                    toast.success("Link copied");
-                  }}
-                  className="inline-flex items-center gap-1 h-7 px-3 rounded-lg border text-xs font-medium hover:bg-muted/40 transition-colors">
-                  <Copy className="h-3 w-3" /> Copy link
-                </button>
-              )}
-            </div>
+            {showPaymentDetails && paymentDetails && (
+              <div id="bank-payment-details" className="mt-4 rounded-xl border bg-muted/20 p-4">
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                  {[
+                    ["Bank name", paymentDetails.bank_name],
+                    ["Account holder", paymentDetails.account_holder],
+                    ["Sort code", paymentDetails.sort_code],
+                    ["Account number", paymentDetails.account_number],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</dt>
+                      <dd className="text-sm font-medium mt-0.5">{value || "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="text-[11px] text-muted-foreground mt-4">
+                  Only CRM administrators can view these details. Share them with payroll through a secure channel.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
