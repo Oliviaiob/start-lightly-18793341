@@ -3843,6 +3843,42 @@ export type Database = {
         }
         Returns: Json
       }
+      candidate_shift_bookings: {
+        Args: { p_ids: string[] }
+        Returns: {
+          branch_id: string
+          client_id: string
+          id: string
+          qualification_required: string
+          status: string
+        }[]
+      }
+      candidate_shift_branches: {
+        Args: { p_ids: string[] }
+        Returns: {
+          branch_name: string
+          id: string
+          location: string
+          postcode: string
+        }[]
+      }
+      candidate_shift_clients: {
+        Args: { p_ids: string[] }
+        Returns: {
+          address: string
+          client_type: string
+          company_name: string
+          id: string
+          postcode: string
+        }[]
+      }
+      candidate_shift_metadata: {
+        Args: { p_offer_ids: string[] }
+        Returns: {
+          id: string
+          shift_type: string
+        }[]
+      }
       generate_short_code: { Args: Record<PropertyKey, never>; Returns: string }
       get_reference_by_token: {
         Args: { p_token: string }
