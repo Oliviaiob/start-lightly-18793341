@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { fieldsOfWorkLabel } from "@/lib/fields-of-work";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -850,7 +851,7 @@ function Page() {
                 <p className="text-sm font-medium">
                   {(c as any).fields_of_work?.length
                     ? (c as any).fields_of_work.map((f: string) =>
-                        f.replace(/_/g, " ").replace(/\w/g, (ch: string) => ch.toUpperCase())
+                        fieldsOfWorkLabel(f)
                       ).join(", ")
                     : "—"}
                 </p>
@@ -2686,6 +2687,8 @@ function AppInfoTab({ candidate }: { candidate: any }) {
     v == null ? "—" : v ? yes : no;
   const arr = (v: string[] | null) =>
     v && v.length ? v.join(", ") : "—";
+  const fow = (v: string[] | null) =>
+    v && v.length ? v.map((f) => fieldsOfWorkLabel(f)).join(", ") : "—";
   const str = (v: string | null | undefined) =>
     v && v.trim() ? v : "—";
 
@@ -2763,7 +2766,7 @@ function AppInfoTab({ candidate }: { candidate: any }) {
           <p className="text-xs text-muted-foreground">Experience summary</p>
           <p className="text-sm whitespace-pre-wrap">{str(candidate.experience_summary)}</p>
         </div>
-        <Field label="Fields of work" value={arr(candidate.fields_of_work)} />
+        <Field label="Fields of work" value={fow(candidate.fields_of_work)} />
         <Field label="Preferred age groups" value={arr(candidate.preferred_age_groups)} />
       </Section>
 

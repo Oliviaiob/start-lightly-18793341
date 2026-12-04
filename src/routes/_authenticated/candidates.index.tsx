@@ -1,5 +1,6 @@
 import { brandHead } from "@/lib/brand";
 import { CANDIDATE_SECTORS } from "@/lib/candidate-sectors";
+import { WORK_TYPE_FILTER_OPTIONS } from "@/lib/fields-of-work";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -345,7 +346,10 @@ function Page() {
             options={qualifications.map((s) => ({ value: s, label: s }))} />
 
           <FilterSelect value={field} onChange={setField} placeholder="Field"
-            options={CANDIDATE_SECTORS.map((s) => ({ value: s, label: s }))} />
+            options={[
+              ...CANDIDATE_SECTORS.map((s) => ({ value: s, label: s })),
+              ...WORK_TYPE_FILTER_OPTIONS,
+            ]} />
 
           <FilterSelect value={drives} onChange={setDrives} placeholder="Drives" options={[
             { value: "yes", label: "Drives" },
