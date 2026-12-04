@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:description", content: "Recruitment CRM for Burro Staffing — childcare and nanny agency." },
     ],
     links: [
-      { rel: "icon", type: "image/png", href: "/favicon.png?v=burro-stacked" },
+      { rel: "icon", type: "image/png", href: "/favicon.png?v=burro-logo-3" },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "" },
