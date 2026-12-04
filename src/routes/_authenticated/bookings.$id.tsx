@@ -1,19 +1,22 @@
 import { brandHead } from "@/lib/brand";
 import { hasCandidateResponded, shiftApplicationLabel } from "@/lib/shift-applications";
+import {
+  buildShiftCancelledByRecruiterMessage,
+  buildShiftConfirmedMessage,
+  buildShiftRejectedMessage,
+  deriveBookingStatus,
+  deriveShiftRowStatus,
+  getCandidateShiftChipState,
+} from "@/lib/booking-workflow";
+import { AddShiftDatesModal, QUAL_OPTIONS, SHIFT_TYPES } from "@/components/bookings/add-shift-dates-modal";
+import { SmartMatchPanel, type SmartMatchInteractionStatus } from "@/components/bookings/smart-match-panel";
+import { CandidateApplicationsPanel, type ApplicationCandidate } from "@/components/bookings/candidate-applications-panel";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, useMemo, useRef } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Input } from "@/components/ui/input";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
-} from "@/components/ui/dialog";
 import {
   ArrowLeft, Plus, CheckCircle, XCircle, Clock, Smartphone,
-  UserPlus, Banknote, X, Search, ChevronDown, Sparkles, Bell, MapPin, AlertTriangle,
+  Banknote, X, AlertTriangle, Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -78,41 +81,8 @@ type ShiftOfferSummary = {
   source: string | null;
   status: string;
   temp_shift_id: string | null;
+  shift_date: string | null;
 };
-
-type SmartMatchCandidate = {
-  id: string; name: string; initials: string;
-  qual: string | null; has_dbs: boolean | null;
-  distance_miles: number | null; avail_overlap: number;
-  commute_radius: string | null;
-  ai_score: number | null; ai_reason: string | null;
-  _pos: string | null; _employer: string | null; _notes: string | null;
-};
-
-// ── Constants ─────────────────────────────────────────────────────────────────
-
-const QUAL_OPTIONS = [
-  { value: "unqualified", label: "Unqualified" },
-  { value: "level_2", label: "Level 2" },
-  { value: "level_3", label: "Level 3" },
-  { value: "room_leader", label: "Room Leader" },
-  { value: "deputy_manager", label: "Deputy Manager" },
-  { value: "manager", label: "Manager" },
-];
-
-const QUAL_RANK: Record<string, number> = {
-  unqualified: 0, level_2: 1, level_3: 2, room_leader: 3, deputy_manager: 4, manager: 5,
-};
-
-const SHIFT_TYPES = [
-  { value: "full_day", label: "Full Day" },
-  { value: "morning", label: "Morning" },
-  { value: "afternoon", label: "Afternoon" },
-  { value: "evening", label: "Evening" },
-  { value: "overnight", label: "Overnight" },
-  { value: "lunch_cover", label: "Lunch Cover" },
-  { value: "school_hours", label: "School Hours" },
-];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -139,31 +109,10 @@ function calcHours(start: string | null, end: string | null) {
   if (!start || !end) return null;
   const [sh, sm] = start.split(":").map(Number);
   const [eh, em] = end.split(":").map(Number);
+  if (sh == null || sm == null || eh == null || em == null) return null;
   const diff = eh * 60 + em - (sh * 60 + sm);
   return diff > 0 ? Math.round(diff / 60 * 10) / 10 : null;
 }
-
-function dayChip(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
-}
-
-function haversineMiles(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 3958.8;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-function parseCommuteMiles(s: string | null): number | null {
-  if (!s) return null;
-  const m = s.match(/(\d+(?:\.\d+)?)\s*mile/i);
-  return m ? parseFloat(m[1]) : null;
-}
-function shiftDayName(iso: string): string {
-  return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { weekday: "short" });
-}
-function normDay(s: string): string { return s.trim().toLowerCase().slice(0, 3); }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -174,15 +123,103 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-// ── Status badge ──────────────────────────────────────────────────────────────
+// ── Inline Rate/Charge Cell ───────────────────────────────────────────────────
 
-function ShiftStatusBadge({ s }: { s: Shift }) {
-  const status = s.shift_status ?? s.status ?? "unfilled";
-  if (status === "confirmed")
-    return <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-green-100 text-green-700"><CheckCircle className="h-3 w-3" />Confirmed</span>;
-  if (status === "cancelled")
-    return <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-muted text-muted-foreground"><XCircle className="h-3 w-3" />Cancelled</span>;
-  return <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700"><Clock className="h-3 w-3" />Unfilled</span>;
+function InlineRateChargeCell({
+  shift,
+  disabled,
+  onSave,
+}: {
+  shift: Shift;
+  disabled: boolean;
+  onSave: (shiftId: string, rate: number | null, charge: number | null) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [rateVal, setRateVal] = useState(shift.rate_per_hour != null ? String(shift.rate_per_hour) : "");
+  const [chargeVal, setChargeVal] = useState(shift.charge_rate != null ? String(shift.charge_rate) : "");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!editing) {
+      setRateVal(shift.rate_per_hour != null ? String(shift.rate_per_hour) : "");
+      setChargeVal(shift.charge_rate != null ? String(shift.charge_rate) : "");
+    }
+  }, [shift.rate_per_hour, shift.charge_rate, editing]);
+
+  const commit = async () => {
+    if (saving) return;
+    const parsedRate = rateVal.trim() === "" ? null : parseFloat(rateVal);
+    const parsedCharge = chargeVal.trim() === "" ? null : parseFloat(chargeVal);
+    if ((parsedRate != null && (Number.isNaN(parsedRate) || parsedRate < 0)) ||
+        (parsedCharge != null && (Number.isNaN(parsedCharge) || parsedCharge < 0))) {
+      toast.error("Enter valid non-negative rates");
+      return;
+    }
+    setSaving(true);
+    await onSave(shift.id, parsedRate, parsedCharge);
+    setSaving(false);
+    setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <div
+        className="flex items-center gap-1"
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            void commit();
+          }
+        }}
+      >
+        <input
+          type="number"
+          step="0.01"
+          min="0"
+          autoFocus
+          value={rateVal}
+          onChange={(e) => setRateVal(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") void commit();
+            if (e.key === "Escape") setEditing(false);
+          }}
+          placeholder="Pay"
+          aria-label="Rate of pay per hour"
+          className="h-7 w-16 rounded border border-input bg-background px-1.5 text-xs"
+        />
+        <span className="text-muted-foreground">/</span>
+        <input
+          type="number"
+          step="0.01"
+          min="0"
+          value={chargeVal}
+          onChange={(e) => setChargeVal(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") void commit();
+            if (e.key === "Escape") setEditing(false);
+          }}
+          placeholder="Charge"
+          aria-label="Charge rate per hour"
+          className="h-7 w-16 rounded border border-input bg-background px-1.5 text-xs"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => setEditing(true)}
+      title="Click to edit pay & charge rates"
+      className="group inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground disabled:cursor-default whitespace-nowrap rounded px-1.5 py-1 hover:bg-muted/40 transition-colors"
+    >
+      <span>
+        {shift.rate_per_hour != null ? `£${shift.rate_per_hour}/hr` : "—"}
+        {shift.charge_rate != null ? <span className="opacity-60"> / £{shift.charge_rate}</span> : ""}
+      </span>
+      {!disabled && <Pencil className="h-2.5 w-2.5 opacity-0 group-hover:opacity-60 transition-opacity" />}
+    </button>
+  );
 }
 
 // ── Candidate Drawer ──────────────────────────────────────────────────────────
@@ -401,832 +438,6 @@ function CandidateDrawer({ candidateId, onClose }: { candidateId: string | null;
   );
 }
 
-// ── App Candidate Card ────────────────────────────────────────────────────────
-
-function AvailDot({ candidateId, availSubmitted, candTimeOff, shiftDate }: {
-  candidateId: string;
-  availSubmitted: Set<string>;
-  candTimeOff: Map<string, { title: string; start_date: string; end_date: string }[]>;
-  shiftDate?: string; // if provided, check time-off clash for that specific date
-}) {
-  const today = new Date().toISOString().slice(0, 10);
-  const checkDate = shiftDate ?? today;
-  const timeOffs = candTimeOff.get(candidateId) ?? [];
-  const clash = timeOffs.find((t) => t.start_date <= checkDate && t.end_date >= checkDate);
-  if (clash) {
-    return (
-      <span title={`Time off: ${clash.title}`} className="cursor-default">
-        <span className="h-2 w-2 rounded-full bg-red-500 inline-block" />
-      </span>
-    );
-  }
-  if (availSubmitted.has(candidateId)) {
-    return <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" title="Availability submitted this week" />;
-  }
-  return <span className="h-2 w-2 rounded-full bg-amber-400 inline-block" title="No availability submitted this week" />;
-}
-
-function AppCandidateCard({ candidate, shifts, onCandidateClick, availSubmitted, candTimeOff, acceptedDates, onReject, offers }: {
-  candidate: PoolCandidate; shifts: Shift[]; onCandidateClick: (id: string) => void;
-  availSubmitted: Set<string>; candTimeOff: Map<string, { title: string; start_date: string; end_date: string }[]>;
-  acceptedDates: Set<string>; onReject: (candidateId: string) => void;
-  offers: ShiftOfferSummary[];
-}) {
-  const [rejecting, setRejecting] = useState(false);
-  const acceptedCount = acceptedDates.size;
-  const totalShifts = shifts.length;
-
-  const handleReject = async () => {
-    setRejecting(true);
-    await onReject(candidate.candidate_id);
-    setRejecting(false);
-  };
-
-  // Only show chips for dates the candidate actually accepted
-  const acceptedShifts = shifts.filter((s) => acceptedDates.has(s.shift_date));
-
-  return (
-    <div className="bg-card rounded-xl border border-border/50 px-4 py-3 flex flex-col gap-2">
-      <div className="flex items-center gap-3">
-        <div className="h-8 w-8 rounded-full bg-teal flex items-center justify-center flex-shrink-0">
-          <span className="text-[10px] font-bold text-teal-foreground">{candidate.initials}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <button onClick={() => onCandidateClick(candidate.candidate_id)}
-            className="text-sm font-semibold hover:text-teal transition-colors truncate block text-left">
-            {candidate.name}
-          </button>
-          <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-            {fmtQual(candidate.qual)}
-            {candidate.has_dbs && <span className="text-green-600 font-medium">· ✓ DBS</span>}
-          </div>
-        </div>
-        <div className="flex flex-col items-end gap-1 flex-shrink-0">
-          <div className="flex items-center gap-1.5">
-            <AvailDot candidateId={candidate.candidate_id} availSubmitted={availSubmitted} candTimeOff={candTimeOff} />
-            <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-teal/10 text-teal-foreground">
-              <Smartphone className="h-2.5 w-2.5" /> {offers.some((o) => o.source === "self_application" || o.source === null) ? "Applied" : offers[0] ? shiftApplicationLabel(offers[0]) : "App"}
-            </span>
-          </div>
-          <span className="text-[10px] text-muted-foreground font-medium">
-            {acceptedCount}/{totalShifts} shifts selected
-          </span>
-        </div>
-      </div>
-      {/* Day chips — only dates the candidate accepted in the app */}
-      {acceptedShifts.length > 0 && (
-        <div className="flex flex-wrap gap-1 pt-1 border-t border-border/30">
-          {acceptedShifts.map((s) => {
-            const entry = candidate.entries.find((e) => e.shift_id === s.id);
-            const confirmed = entry?.status === "confirmed";
-            return (
-              <span key={s.id} className={`text-[10px] px-2 py-0.5 rounded-full font-medium border ${
-                confirmed
-                  ? "bg-green-100 text-green-700 border-green-200"
-                  : "bg-teal/10 text-teal-foreground border-teal/20"
-              }`}>
-                {dayChip(s.shift_date)}
-              </span>
-            );
-          })}
-        </div>
-      )}
-      {/* Reject button */}
-      <div className="flex justify-end pt-0.5">
-        <button onClick={handleReject} disabled={rejecting}
-          className="h-6 px-3 rounded-full text-[11px] font-medium border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50 transition-colors">
-          {rejecting ? "Removing…" : "Reject"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// ── Manual Candidate Card ─────────────────────────────────────────────────────
-
-function ManualCandidateCard({ candidate, shifts, onCandidateClick, availSubmitted, candTimeOff, invited, onInvite, offerState, onWithdraw }: {
-  candidate: PoolCandidate; shifts: Shift[]; onCandidateClick: (id: string) => void;
-  availSubmitted: Set<string>; candTimeOff: Map<string, { title: string; start_date: string; end_date: string }[]>;
-  invited: boolean; onInvite: (candidateId: string) => void;
-  offerState: "offered" | "accepted" | null;
-  onWithdraw: (candidateId: string) => void;
-}) {
-  const [inviting, setInviting] = useState(false);
-  const shortlistedFor = candidate.entries.filter((e) => e.status !== "declined").length;
-
-  const handleInvite = async () => {
-    setInviting(true);
-    await onInvite(candidate.candidate_id);
-    setInviting(false);
-  };
-
-  return (
-    <div className="bg-card rounded-xl border border-border/50 px-4 py-3 flex flex-col gap-2">
-      <div className="flex items-center gap-3">
-        <div className="h-8 w-8 rounded-full bg-navy flex items-center justify-center flex-shrink-0">
-          <span className="text-[10px] font-bold text-white">{candidate.initials}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <button onClick={() => onCandidateClick(candidate.candidate_id)}
-            className="text-sm font-semibold hover:text-teal transition-colors truncate block text-left">
-            {candidate.name}
-          </button>
-          <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-            {fmtQual(candidate.qual)}
-            {candidate.phone && <span>· {candidate.phone}</span>}
-            {candidate.has_dbs && <span className="text-green-600 font-medium">· ✓ DBS</span>}
-          </div>
-        </div>
-        <div className="flex flex-col items-end gap-1 flex-shrink-0">
-          <div className="flex items-center gap-1.5">
-            <AvailDot candidateId={candidate.candidate_id} availSubmitted={availSubmitted} candTimeOff={candTimeOff} />
-            {offerState === "accepted" ? (
-              <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-green-100 text-green-700 border border-green-200">
-                <CheckCircle className="h-2.5 w-2.5" /> Accepted invite
-              </span>
-            ) : (offerState === "offered" || invited) ? (
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold bg-teal/10 text-teal-foreground border border-teal/20">
-                <Bell className="h-2.5 w-2.5 shrink-0" /> Invited, awaiting response
-              </span>
-            ) : (
-              <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-semibold bg-navy/10 text-navy">
-                Manual
-              </span>
-            )}
-          </div>
-          {shortlistedFor > 0 && (
-            <span className="text-[10px] text-muted-foreground">{shortlistedFor}/{shifts.length} shifts</span>
-          )}
-        </div>
-      </div>
-      {/* Action button */}
-      <div className="flex justify-end pt-0.5">
-        {offerState === "offered" ? (
-          <button onClick={() => onWithdraw(candidate.candidate_id)}
-            className="h-6 px-3 rounded-full text-[11px] font-medium border border-muted text-muted-foreground hover:border-destructive/50 hover:text-destructive transition-colors">
-            Withdraw invite
-          </button>
-        ) : offerState === "accepted" ? (
-          <span className="text-[11px] text-muted-foreground italic">Accepted invite</span>
-        ) : invited ? (
-          <span className="text-[11px] text-muted-foreground italic">Notification sent</span>
-        ) : (
-          <button onClick={handleInvite} disabled={inviting}
-            className="h-6 px-3 rounded-full text-[11px] font-medium bg-teal text-teal-foreground hover:opacity-90 disabled:opacity-50 transition-colors inline-flex items-center gap-1">
-            <Bell className="h-2.5 w-2.5" />
-            {inviting ? "Sending…" : "Send Invite"}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── Inline Assign Dropdown ────────────────────────────────────────────────────
-
-function InlineAssign({ shift, pool, onAssign, candTimeOff, candidateOffers }: {
-  shift: Shift;
-  pool: PoolCandidate[];
-  onAssign: (shiftId: string, candidateId: string) => Promise<void>;
-  candTimeOff: Map<string, { title: string; start_date: string; end_date: string }[]>;
-  candidateOffers: Map<string, ShiftOfferSummary[]>;
-}) {
-  const [open, setOpen] = useState(false);
-  const [q, setQ] = useState("");
-  const [pending, setPending] = useState<PoolCandidate | null>(null);
-  const [confirming, setConfirming] = useState(false);
-  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
-  const ref = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const updatePosition = () => {
-      const rect = buttonRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      setDropdownPos({ top: rect.bottom + 4, left: rect.left });
-    };
-    updatePosition();
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
-    return () => {
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (ref.current?.contains(target) || dropdownRef.current?.contains(target)) return;
-      setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [open]);
-
-  const handleConfirm = async () => {
-    if (!pending) return;
-    setConfirming(true);
-    await onAssign(shift.id, pending.candidate_id);
-    setConfirming(false);
-    setPending(null);
-  };
-
-  // Eligible: in pool, not in a non-assignable offer state for this specific shift
-  const eligible = pool.filter((c) => {
-    const entry = c.entries.find((e) => e.shift_id === shift.id);
-    if (entry?.status === "declined") return false;
-    // If candidate has a shift_offer for this specific shift, check it's assignable
-    const offers = candidateOffers.get(c.candidate_id) ?? [];
-    const shiftOffer = offers.find((o) => o.temp_shift_id === shift.id);
-    if (shiftOffer && ["offered", "declined", "withdrawn", "unavailable", "cancelled"].includes(shiftOffer.status)) {
-      return false;
-    }
-    return true;
-  });
-
-  const filteredPool = eligible.filter((c) =>
-    c.name.toLowerCase().includes(q.toLowerCase())
-  );
-
-  // ── Pending confirmation state ──────────────────────────────────────────────
-  if (pending) {
-    return (
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-2 h-8 px-3 rounded-lg bg-amber-50 border border-amber-200">
-          <div className={`h-5 w-5 rounded-full flex items-center justify-center flex-shrink-0 ${pending.source === "app" ? "bg-teal" : "bg-navy"}`}>
-            <span className="text-[8px] font-bold text-white">{pending.initials}</span>
-          </div>
-          <span className="text-xs font-semibold text-amber-900">{pending.name}</span>
-        </div>
-        <button
-          onClick={handleConfirm}
-          disabled={confirming}
-          className="h-8 px-3.5 rounded-lg bg-green-600 text-white text-xs font-semibold hover:bg-green-700 disabled:opacity-50 transition-colors">
-          {confirming ? "Confirming…" : "Confirm booking"}
-        </button>
-        <button
-          onClick={() => { setPending(null); setOpen(true); }}
-          disabled={confirming}
-          className="h-8 px-3 rounded-lg border text-xs font-medium text-muted-foreground hover:bg-muted/40 disabled:opacity-50 transition-colors">
-          Change
-        </button>
-      </div>
-    );
-  }
-
-  // ── Select dropdown ─────────────────────────────────────────────────────────
-  return (
-    <div ref={ref} className="relative">
-      <button ref={buttonRef} onClick={() => setOpen((o) => !o)}
-        className="h-8 px-3 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 hover:bg-muted/40 transition-colors text-muted-foreground min-w-[160px] justify-between">
-        <span>Assign candidate…</span>
-        <ChevronDown className="h-3 w-3" />
-      </button>
-      {open && createPortal(
-        <div
-          ref={dropdownRef}
-          className="fixed z-[100] w-72 bg-card border rounded-xl shadow-xl"
-          style={{ top: dropdownPos.top, left: dropdownPos.left }}
-        >
-          <div className="p-2 border-b">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} autoFocus
-                placeholder="Search candidates…"
-                className="w-full h-8 pl-8 pr-3 text-xs rounded-lg bg-muted/40 border-transparent outline-none focus:ring-1 focus:ring-teal/40" />
-            </div>
-          </div>
-          <div className="max-h-56 overflow-y-auto py-1">
-            {filteredPool.length === 0
-              ? <div className="px-4 py-3 text-xs text-muted-foreground">No candidates found</div>
-              : filteredPool.map((c) => {
-                  const appliedHere = c.entries.some((e) => e.shift_id === shift.id && e.status !== "declined");
-                  const appliedCount = c.entries.filter((e) => e.status !== "declined").length;
-                  return (
-                    <button key={c.candidate_id}
-                      onMouseDown={() => { setPending(c); setOpen(false); setQ(""); }}
-                      className="w-full text-left px-3 py-2.5 hover:bg-muted/60 flex items-center gap-2.5 transition-colors">
-                      <div className={`h-7 w-7 rounded-full flex items-center justify-center flex-shrink-0 ${c.source === "app" ? "bg-teal" : "bg-navy"}`}>
-                        <span className="text-[9px] font-bold text-white">{c.initials}</span>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-medium truncate">{c.name}</div>
-                        <div className="text-[10px] text-muted-foreground">{fmtQual(c.qual)}{c.has_dbs ? " · ✓ DBS" : ""}</div>
-                        {(() => {
-                          const clash = (candTimeOff.get(c.candidate_id) ?? []).find(
-                            (t) => t.start_date <= shift.shift_date && t.end_date >= shift.shift_date
-                          );
-                          return clash ? (
-                            <div className="flex items-center gap-1 mt-0.5">
-                              <span className="text-[9px] text-red-500 font-medium">⚠ Time off: {clash.title}</span>
-                            </div>
-                          ) : null;
-                        })()}
-                      </div>
-                      <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
-                        {c.source === "app"
-                          ? <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-teal/10 text-teal-foreground font-medium">App</span>
-                          : <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-navy/10 text-navy font-medium">Manual</span>}
-                        {appliedHere && (
-                          <span className="text-[9px] text-green-600 font-medium">✓ applied</span>
-                        )}
-                        <span className="text-[9px] text-muted-foreground">{appliedCount}/{c.entries.length > 0 ? appliedCount : "—"} shifts</span>
-                      </div>
-                    </button>
-                  );
-                })}
-          </div>
-        </div>,
-        document.body,
-      )}
-    </div>
-  );
-}
-
-// ── Add Shift Date Modal ──────────────────────────────────────────────────────
-
-const DOW = [
-  { key: 1, label: "Mon" }, { key: 2, label: "Tue" }, { key: 3, label: "Wed" },
-  { key: 4, label: "Thu" }, { key: 5, label: "Fri" }, { key: 6, label: "Sat" },
-  { key: 0, label: "Sun" },
-];
-
-function genDatesInRange(start: string, end: string, days: number[]): string[] {
-  const results: string[] = [];
-  if (!start || !end || days.length === 0) return results;
-  const cur = new Date(start + "T00:00:00");
-  const last = new Date(end + "T00:00:00");
-  while (cur <= last) {
-    if (days.includes(cur.getDay())) {
-      const y = cur.getFullYear(); const mo = String(cur.getMonth() + 1).padStart(2, "0"); const dy = String(cur.getDate()).padStart(2, "0"); results.push(`${y}-${mo}-${dy}`);
-    }
-    cur.setDate(cur.getDate() + 1);
-  }
-  return results;
-}
-
-function AddDateModal({ bookingId, defaultQual, open, onClose, onCreated }: {
-  bookingId: string; defaultQual: string | null;
-  open: boolean; onClose: () => void; onCreated: () => void;
-}) {
-  const [mode, setMode] = useState<"single" | "range">("single");
-  const [form, setForm] = useState({ shift_date: "", start_time: "", end_time: "",
-    shift_type: "full_day", qualification_required: defaultQual ?? "__none__",
-    notes: "", rate_per_hour: "", charge_rate: "" });
-  const [range, setRange] = useState({ start: "", end: "" });
-  const [selectedDays, setSelectedDays] = useState<number[]>([1, 2, 3, 4, 5]);
-  const [saving, setSaving] = useState(false);
-
-  const previewDates = useMemo(() =>
-    mode === "range" ? genDatesInRange(range.start, range.end, selectedDays) : [],
-    [mode, range.start, range.end, selectedDays]);
-
-  useEffect(() => {
-    if (open) {
-      setMode("single");
-      setForm({ shift_date: "", start_time: "", end_time: "", shift_type: "full_day",
-        qualification_required: defaultQual ?? "__none__", notes: "", rate_per_hour: "", charge_rate: "" });
-      setRange({ start: "", end: "" });
-      setSelectedDays([1, 2, 3, 4, 5]);
-    }
-  }, [open]);
-
-  const set = (k: string, v: string) => setForm((p) => ({ ...p, [k]: v }));
-  const toggleDay = (d: number) => setSelectedDays(p => p.includes(d) ? p.filter(x => x !== d) : [...p, d]);
-
-  const sharedPayload = () => ({
-    booking_id: bookingId,
-    start_time: form.start_time || null, end_time: form.end_time || null,
-    shift_type: form.shift_type,
-    qualification_required: form.qualification_required === "__none__" ? null : form.qualification_required,
-    notes: form.notes || null,
-    rate_per_hour: form.rate_per_hour ? parseFloat(form.rate_per_hour) : null,
-    charge_rate: form.charge_rate ? parseFloat(form.charge_rate) : null,
-    total_hours: calcHours(form.start_time || null, form.end_time || null),
-    status: "unfilled", shift_status: "unfilled",
-  });
-
-  const saveSingle = async () => {
-    if (!form.shift_date) { toast.error("Select a date"); return; }
-    setSaving(true);
-    const { error } = await supabase.from("temp_shifts").insert({ ...sharedPayload(), shift_date: form.shift_date });
-    setSaving(false);
-    if (error) { toast.error("Failed: " + error.message); return; }
-    toast.success("Shift date added"); onCreated();
-  };
-
-  const saveRange = async () => {
-    if (previewDates.length === 0) { toast.error("No dates match — check your range and day selection"); return; }
-    setSaving(true);
-    const rows = previewDates.map(d => ({ ...sharedPayload(), shift_date: d }));
-    const { error } = await supabase.from("temp_shifts").insert(rows);
-    setSaving(false);
-    if (error) { toast.error("Failed: " + error.message); return; }
-    toast.success(`${rows.length} shift${rows.length > 1 ? "s" : ""} added`); onCreated();
-  };
-
-  const sharedFields = (
-    <div className="grid grid-cols-2 gap-3">
-      <div className="space-y-1"><label className="text-xs font-medium text-muted-foreground">Start time</label>
-        <Input type="time" value={form.start_time} onChange={(e) => set("start_time", e.target.value)} className="h-10" /></div>
-      <div className="space-y-1"><label className="text-xs font-medium text-muted-foreground">End time</label>
-        <Input type="time" value={form.end_time} onChange={(e) => set("end_time", e.target.value)} className="h-10" /></div>
-      <div className="space-y-1"><label className="text-xs font-medium text-muted-foreground">Shift type</label>
-        <Select value={form.shift_type} onValueChange={(v) => set("shift_type", v)}>
-          <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
-          <SelectContent>{SHIFT_TYPES.map((t) => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}</SelectContent>
-        </Select></div>
-      <div className="space-y-1"><label className="text-xs font-medium text-muted-foreground">Qualification</label>
-        <Select value={form.qualification_required} onValueChange={(v) => set("qualification_required", v)}>
-          <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__none__">— Any —</SelectItem>
-            {QUAL_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select></div>
-      <div className="space-y-1"><label className="text-xs font-medium text-muted-foreground">Rate of pay (£/hr)</label>
-        <Input type="number" step="0.01" value={form.rate_per_hour} onChange={(e) => set("rate_per_hour", e.target.value)} placeholder="e.g. 13.50" className="h-10" /></div>
-      <div className="space-y-1"><label className="text-xs font-medium text-muted-foreground">Charge rate (£/hr)</label>
-        <Input type="number" step="0.01" value={form.charge_rate} onChange={(e) => set("charge_rate", e.target.value)} placeholder="e.g. 18.00" className="h-10" /></div>
-      <div className="space-y-1 col-span-2"><label className="text-xs font-medium text-muted-foreground">Notes</label>
-        <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={2}
-          className="w-full text-sm bg-muted/40 rounded-xl p-3 border-transparent focus:outline-none focus:ring-2 focus:ring-teal/40 resize-none" /></div>
-    </div>
-  );
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Add Shift Date{mode === "range" ? "s" : ""}</DialogTitle>
-          <DialogDescription>Add one date or a range of dates to this booking.</DialogDescription>
-        </DialogHeader>
-
-        {/* Mode toggle */}
-        <div className="flex gap-1 p-1 bg-muted rounded-lg w-fit mt-1">
-          {(["single", "range"] as const).map(m => (
-            <button key={m} onClick={() => setMode(m)}
-              className={`h-7 px-4 rounded-md text-xs font-medium transition-colors ${mode === m ? "bg-white shadow-sm text-navy" : "text-muted-foreground hover:text-foreground"}`}>
-              {m === "single" ? "Single date" : "Date range"}
-            </button>
-          ))}
-        </div>
-
-        <div className="space-y-3">
-          {mode === "single" ? (
-            <>
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">Date *</label>
-                <Input type="date" value={form.shift_date} onChange={(e) => set("shift_date", e.target.value)} className="h-10" />
-              </div>
-              {sharedFields}
-            </>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-muted-foreground">Start date *</label>
-                  <Input type="date" value={range.start} onChange={(e) => setRange(p => ({ ...p, start: e.target.value }))} className="h-10" />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-medium text-muted-foreground">End date *</label>
-                  <Input type="date" value={range.end} onChange={(e) => setRange(p => ({ ...p, end: e.target.value }))} className="h-10" />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Days of week</label>
-                <div className="flex gap-1.5 flex-wrap">
-                  {DOW.map(d => (
-                    <button key={d.key} onClick={() => toggleDay(d.key)}
-                      className={`h-7 w-10 rounded-md text-xs font-medium border transition-colors ${selectedDays.includes(d.key) ? "bg-teal text-teal-foreground border-teal" : "border-gray-200 text-gray-500 bg-white hover:bg-gray-50"}`}>
-                      {d.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {previewDates.length > 0 && (
-                <p className="text-xs text-teal font-medium">
-                  {previewDates.length} shift{previewDates.length > 1 ? "s" : ""} will be created
-                  {previewDates.length <= 5 && `: ${previewDates.map(d => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })).join(", ")}`}
-                </p>
-              )}
-              {sharedFields}
-            </>
-          )}
-
-          <div className="flex justify-end gap-3 pt-1">
-            <button onClick={onClose} className="h-10 px-5 rounded-full border text-sm font-medium hover:bg-muted">Cancel</button>
-            <button onClick={mode === "single" ? saveSingle : saveRange} disabled={saving}
-              className="h-10 px-5 rounded-full bg-navy text-white text-sm font-medium hover:opacity-90 disabled:opacity-50">
-              {saving ? "Adding…" : mode === "single" ? "Add date" : `Add ${previewDates.length > 0 ? previewDates.length + " " : ""}date${previewDates.length !== 1 ? "s" : ""}`}
-            </button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ── Smart Match Modal ─────────────────────────────────────────────────────────
-
-function SmartMatchModal({ booking, shifts, existingIds, invitedIds, open, onClose, onAdded, onInvited }: {
-  booking: Booking; shifts: Shift[];
-  existingIds: string[]; invitedIds: Set<string>;
-  open: boolean; onClose: () => void;
-  onAdded: () => void; onInvited: (candidateId: string) => void;
-}) {
-  const [phase, setPhase] = useState<"idle" | "loading" | "scoring" | "done">("idle");
-  const [candidates, setCandidates] = useState<SmartMatchCandidate[]>([]);
-  const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
-  const [addingId, setAddingId] = useState<string | null>(null);
-  const [invitingId, setInvitingId] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-
-  useEffect(() => {
-    if (!open) { setCandidates([]); setPhase("idle"); setAddedIds(new Set()); setSearch(""); return; }
-    run();
-  }, [open]);
-
-  const run = async () => {
-    setPhase("loading");
-
-    // 1. Fetch booking location (branch → client fallback)
-    let shiftLat: number | null = null;
-    let shiftLon: number | null = null;
-    if (booking.branch_id) {
-      const { data: br } = await supabase.from("client_branches").select("latitude,longitude").eq("id", booking.branch_id).maybeSingle();
-      shiftLat = (br as any)?.latitude ?? null;
-      shiftLon = (br as any)?.longitude ?? null;
-    }
-    if ((shiftLat == null || shiftLon == null) && booking.client_id) {
-      const { data: cl } = await supabase.from("clients").select("latitude,longitude").eq("id", booking.client_id).maybeSingle();
-      shiftLat = (cl as any)?.latitude ?? null;
-      shiftLon = (cl as any)?.longitude ?? null;
-    }
-
-    // 2. Fetch active temp candidates
-    const { data: rawCands } = await supabase
-      .from("candidates")
-      .select("id,first_name,last_name,qualification_level,has_dbs,latitude,longitude,commute_radius,available_days,preferred_age_groups,current_position,current_employer,notes")
-      .in("status_temp", ["active", "compliance_review"])
-      .in("candidate_type", ["temp", "both"]);
-
-    // 3. Booking shift days-of-week (normalised to "mon","tue" etc)
-    const shiftDays = Array.from(new Set(shifts.map((s) => normDay(shiftDayName(s.shift_date)))));
-
-    // 4. Required qual rank
-    const reqRank = QUAL_RANK[booking.qualification_required ?? ""] ?? 0;
-
-    // 5. Filter + enrich
-    const enriched: SmartMatchCandidate[] = ((rawCands ?? []) as any[])
-      .filter((c) => (QUAL_RANK[c.qualification_level ?? ""] ?? 0) >= reqRank)
-      .reduce((acc: SmartMatchCandidate[], c) => {
-        const fn = c.first_name ?? "";
-        const ln = c.last_name ?? "";
-
-        let distance_miles: number | null = null;
-        if (shiftLat != null && shiftLon != null && c.latitude != null && c.longitude != null) {
-          distance_miles = Math.round(haversineMiles(c.latitude, c.longitude, shiftLat, shiftLon) * 10) / 10;
-        }
-
-        // Skip if clearly beyond commute radius
-        const commuteMiles = parseCommuteMiles(c.commute_radius);
-        if (distance_miles != null && commuteMiles != null && distance_miles > commuteMiles) return acc;
-
-        // Availability overlap
-        const candDays = (c.available_days ?? []).map((d: string) => normDay(d));
-        const overlap = shiftDays.filter((d) => candDays.includes(d)).length;
-        const availPercent = shiftDays.length > 0 ? Math.round((overlap / shiftDays.length) * 100) : 100;
-
-        acc.push({
-          id: c.id,
-          name: `${fn} ${ln}`.trim(),
-          initials: `${fn[0] ?? ""}${ln[0] ?? ""}`.toUpperCase(),
-          qual: c.qualification_level,
-          has_dbs: c.has_dbs,
-          distance_miles,
-          avail_overlap: availPercent,
-          commute_radius: c.commute_radius,
-          ai_score: null,
-          ai_reason: null,
-          _pos: c.current_position ?? null,
-          _employer: c.current_employer ?? null,
-          _notes: c.notes ?? null,
-        });
-        return acc;
-      }, [])
-      .sort((a, b) => (a.distance_miles ?? 999) - (b.distance_miles ?? 999));
-
-    setCandidates(enriched);
-    setPhase("scoring");
-
-    // 6. AI scoring (top 30)
-    try {
-      const top = enriched.slice(0, 30);
-      const shiftDesc = shifts.length > 0
-        ? `${shifts.length} shifts from ${shifts[0].shift_date}${shifts.length > 1 ? ` to ${shifts[shifts.length - 1].shift_date}` : ""}`
-        : "Various dates";
-
-      const { data: fnRes } = await supabase.functions.invoke("ai-smart-match", {
-        body: {
-          job: {
-            title: "Temp Childcare Worker",
-            qualification_required: booking.qualification_required,
-            location: [booking.client_name, booking.branch_name].filter(Boolean).join(", "),
-            description: `Temp booking at ${booking.client_name ?? "client"}. ${shiftDesc}.`,
-          },
-          candidates: top.map((c) => ({
-            id: c.id,
-            name: c.name,
-            current_position: c._pos ?? "",
-            current_employer: c._employer ?? "",
-            qualifications_text: fmtQual(c.qual),
-            notes: c._notes ?? "",
-            availability_notes: c.avail_overlap > 0
-              ? `Available for ${c.avail_overlap}% of shift days`
-              : "Limited availability overlap with shift days",
-            commute_radius: c.commute_radius ?? "unknown",
-          })),
-        },
-      });
-
-      const scores: { id: string; ai_score: number; reason: string }[] = fnRes?.scores ?? [];
-      const scoreMap = new Map(scores.map((s) => [s.id, s]));
-
-      setCandidates((prev) =>
-        [...prev]
-          .map((c) => {
-            const sc = scoreMap.get(c.id);
-            return sc ? { ...c, ai_score: sc.ai_score, ai_reason: sc.reason } : c;
-          })
-          .sort((a, b) => (b.ai_score ?? 0) - (a.ai_score ?? 0))
-      );
-    } catch (e) {
-      console.error("AI scoring failed:", e);
-    }
-
-    setPhase("done");
-  };
-
-  const addToPool = async (candidateId: string) => {
-    setAddingId(candidateId);
-    const { error } = await supabase.from("shift_shortlist").insert({
-      booking_id: booking.id, candidate_id: candidateId, source: "manual", status: "shortlisted",
-    });
-    setAddingId(null);
-    if (error) { toast.error("Failed: " + error.message); return; }
-    setAddedIds((prev) => new Set([...prev, candidateId]));
-    onAdded();
-    toast.success("Candidate added to pool");
-  };
-
-  const sendInvite = async (candidateId: string) => {
-    setInvitingId(candidateId);
-    const { error } = await supabase.rpc("invite_candidate_to_booking", {
-      p_booking_id: booking.id, p_candidate_id: candidateId,
-    });
-    setInvitingId(null);
-    if (error) { toast.error(error.message); return; }
-    onInvited(candidateId);
-    toast.success("Invite sent");
-  };
-
-  const filtered = candidates.filter((c) =>
-    !search || c.name.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const scoreColor = (score: number | null) => {
-    if (score == null) return "bg-muted/60 text-muted-foreground";
-    if (score >= 75) return "bg-green-500 text-white";
-    if (score >= 50) return "bg-amber-400 text-white";
-    return "bg-muted text-muted-foreground";
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl flex flex-col" style={{ maxHeight: "82vh" }}>
-        <DialogHeader className="flex-shrink-0">
-          <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-teal" />
-            Smart Match
-          </DialogTitle>
-          <DialogDescription>
-            Temp candidates ranked by AI suitability for this booking
-            {booking.qualification_required ? ` · ${fmtQual(booking.qualification_required)} required` : ""}.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="relative flex-shrink-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter by name…"
-            className="w-full h-9 pl-9 pr-3 text-sm rounded-lg bg-muted/40 border border-transparent focus:outline-none focus:ring-2 focus:ring-teal/40" />
-        </div>
-
-        {(phase === "loading" || phase === "scoring") && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-shrink-0">
-            <div className="h-3 w-3 rounded-full border-2 border-teal border-t-transparent animate-spin" />
-            {phase === "loading" ? "Finding matching candidates…" : "Scoring with AI…"}
-          </div>
-        )}
-
-        <div className="flex-1 overflow-y-auto space-y-1.5 min-h-0">
-          {phase === "done" && filtered.length === 0 && (
-            <div className="py-10 text-center text-sm text-muted-foreground">
-              No candidates match the booking requirements.
-            </div>
-          )}
-          {filtered.map((c) => {
-            const inPool = existingIds.includes(c.id) || addedIds.has(c.id);
-            const isInvited = invitedIds.has(c.id);
-            const isAdding = addingId === c.id;
-            const isInviting = invitingId === c.id;
-
-            return (
-              <div key={c.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-border/50 hover:bg-muted/20 transition-colors">
-                {/* Avatar + AI score badge */}
-                <div className="relative flex-shrink-0">
-                  <div className="h-9 w-9 rounded-full bg-navy flex items-center justify-center">
-                    <span className="text-[10px] font-bold text-white">{c.initials}</span>
-                  </div>
-                  {c.ai_score != null && (
-                    <div className={`absolute -bottom-1.5 left-1/2 -translate-x-1/2 h-4 min-w-[24px] rounded-full text-[8px] font-bold flex items-center justify-center px-1 ${scoreColor(c.ai_score)}`}>
-                      {c.ai_score}
-                    </div>
-                  )}
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-sm font-semibold">{c.name}</span>
-                    {c.has_dbs && <span className="text-[9px] text-green-600 font-semibold">✓ DBS</span>}
-                  </div>
-                  <div className="flex items-center gap-2 text-[10px] text-muted-foreground flex-wrap mt-0.5">
-                    <span>{fmtQual(c.qual)}</span>
-                    {c.distance_miles != null && (
-                      <span className="flex items-center gap-0.5">
-                        <MapPin className="h-2.5 w-2.5" />{c.distance_miles} mi
-                      </span>
-                    )}
-                    {c.avail_overlap > 0 ? (
-                      <span className="text-emerald-600 font-medium">{c.avail_overlap}% available</span>
-                    ) : (
-                      <span className="text-amber-500">Check availability</span>
-                    )}
-                  </div>
-                  {c.ai_reason && (
-                    <div className="text-[10px] text-muted-foreground/60 mt-0.5 line-clamp-1">{c.ai_reason}</div>
-                  )}
-                </div>
-
-                {/* Actions */}
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  {inPool ? (
-                    <span className="h-7 px-2.5 rounded-full text-[11px] font-medium bg-green-100 text-green-700 flex items-center gap-1 whitespace-nowrap">
-                      ✓ In pool
-                    </span>
-                  ) : (
-                    <button onClick={() => addToPool(c.id)} disabled={isAdding}
-                      className="h-7 px-3 rounded-full text-[11px] font-medium border border-navy/30 text-navy hover:bg-navy/5 disabled:opacity-50 transition-colors whitespace-nowrap">
-                      {isAdding ? "Adding…" : "Add"}
-                    </button>
-                  )}
-                  {isInvited ? (
-                    <span className="h-7 px-2.5 rounded-full text-[11px] font-medium bg-teal/10 text-teal-foreground flex items-center gap-1 whitespace-nowrap">
-                      <Bell className="h-2.5 w-2.5" /> Invited
-                    </span>
-                  ) : (
-                    <button onClick={() => sendInvite(c.id)} disabled={isInviting}
-                      className="h-7 px-3 rounded-full text-[11px] font-medium bg-teal text-teal-foreground hover:opacity-90 disabled:opacity-50 transition-colors inline-flex items-center gap-1 whitespace-nowrap">
-                      {isInviting ? "Sending…" : <><Bell className="h-2.5 w-2.5" />Invite</>}
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="flex justify-between items-center pt-2 flex-shrink-0 border-t">
-          <span className="text-xs text-muted-foreground">
-            {candidates.length} candidate{candidates.length !== 1 ? "s" : ""} matched
-            {phase !== "done" && " · scoring…"}
-          </span>
-          <button onClick={onClose}
-            className="h-9 px-5 rounded-full border text-sm font-medium hover:bg-muted transition-colors">
-            Close
-          </button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 // ── Page ──────────────────────────────────────────────────────────────────────
 
 function Page() {
@@ -1239,7 +450,6 @@ function Page() {
   const [candMeta, setCandMeta] = useState<Record<string, { name: string; initials: string; qual: string | null; phone: string | null; has_dbs: boolean | null }>>({});
   const [loading, setLoading] = useState(true);
   const [showAddDate, setShowAddDate] = useState(false);
-  const [showSmartMatch, setShowSmartMatch] = useState(false);
   const [drawerCandidateId, setDrawerCandidateId] = useState<string | null>(null);
   const [invitedCandidateIds, setInvitedCandidateIds] = useState<Set<string>>(new Set());
   const [editNotes, setEditNotes] = useState("");
@@ -1247,12 +457,6 @@ function Page() {
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [cancellingBooking, setCancellingBooking] = useState(false);
   const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>([]);
-  // Availability: submittedThisWeek set + time-off map (candidate_id -> array of time-off periods)
-  const [availSubmitted, setAvailSubmitted] = useState<Set<string>>(new Set());
-  const [candTimeOff, setCandTimeOff] = useState<Map<string, { title: string; start_date: string; end_date: string }[]>>(new Map());
-  // app candidate selected shift dates: candidateId -> Set<shift_date>
-  const [appAcceptedDates, setAppAcceptedDates] = useState<Map<string, Set<string>>>(new Map());
-  // all active shift_offers per candidate for this booking (for display state + InlineAssign)
   const [candidateOffersMap, setCandidateOffersMap] = useState<Map<string, ShiftOfferSummary[]>>(new Map());
 
   const loadAll = async () => {
@@ -1308,19 +512,16 @@ function Page() {
       status: e.status, source: (e as any).source ?? "manual",
     })));
 
-    // Build date map (pending self-applications + accepted invites) for shift chips
-    const acceptedMap = new Map<string, Set<string>>();
-    // Build full offers map for InlineAssign + ManualCandidateCard display state
     const offersMap = new Map<string, ShiftOfferSummary[]>();
     ((soRes.data ?? []) as any[]).forEach((o) => {
-      if (hasCandidateResponded(o)) {
-        if (!acceptedMap.has(o.candidate_id)) acceptedMap.set(o.candidate_id, new Set());
-        acceptedMap.get(o.candidate_id)?.add(o.shift_date);
-      }
       if (!offersMap.has(o.candidate_id)) offersMap.set(o.candidate_id, []);
-      offersMap.get(o.candidate_id)?.push({ source: o.source ?? null, status: o.status, temp_shift_id: o.temp_shift_id ?? null });
+      offersMap.get(o.candidate_id)?.push({
+        source: o.source ?? null,
+        status: o.status,
+        temp_shift_id: o.temp_shift_id ?? null,
+        shift_date: o.shift_date ?? null,
+      });
     });
-    setAppAcceptedDates(acceptedMap);
     setCandidateOffersMap(offersMap);
 
     // Build invited candidates set — only active 'invited' status (not withdrawn)
@@ -1334,143 +535,212 @@ function Page() {
     setLoading(false);
   };
 
-  const rejectAppCandidate = async (candidateId: string) => {
-    // Decline in shortlist (any source)
-    await supabase.from("shift_shortlist")
-      .update({ status: "declined" })
-      .eq("booking_id", id)
-      .eq("candidate_id", candidateId);
-    // Update shift_offers to unavailable — triggers "Shift Filled" state in app
-    await supabase.from("shift_offers")
-      .update({ status: "unavailable" })
-      .eq("booking_group_id", id)
-      .eq("candidate_id", candidateId)
-      .in("status", ["pending", "accepted"]);
-    loadAll();
-  };
-
-  const inviteCandidate = async (candidateId: string) => {
-    const { error } = await supabase.rpc("invite_candidate_to_booking", {
-      p_booking_id: id, p_candidate_id: candidateId,
-    });
-    if (error) { toast.error(error.message); return; }
-    toast.success("Invite sent");
-    loadAll();
-  };
-
-  const withdrawCandidate = async (candidateId: string) => {
-    const { error } = await (supabase as any).functions.invoke("withdraw-shift-invite", {
-      body: { booking_id: id, candidate_id: candidateId },
-    });
-    if (error) { toast.error("Failed to withdraw invite"); return; }
-    toast.success("Invitation withdrawn");
-    loadAll();
-  };
-
-  // Fetch availability data for pool candidates whenever pool changes
-  const poolIdsRef = { current: "" as string };
-  useEffect(() => {
-    const poolCandidateIds = (() => {
-      // Re-derive from shortlist+candMeta since pool isn't ready yet
-      const ids = Array.from(new Set(shortlist.map((e) => e.candidate_id)));
-      return ids;
-    })();
-    if (poolCandidateIds.length === 0) return;
-    const key = poolCandidateIds.sort().join(",");
-    if (key === poolIdsRef.current) return;
-    poolIdsRef.current = key;
-
-    const today = new Date();
-    const dow = today.getDay();
-    const diff = dow === 0 ? -6 : 1 - dow;
-    const monday = new Date(today);
-    monday.setDate(today.getDate() + diff);
-    const weekStart = monday.toISOString().slice(0, 10);
-
-    Promise.all([
-      (supabase as any).from("candidate_availability_submissions")
-        .select("candidate_id")
-        .in("candidate_id", poolCandidateIds)
-        .eq("week_starting", weekStart),
-      (supabase as any).from("candidate_time_off")
-        .select("candidate_id,title,start_date,end_date")
-        .in("candidate_id", poolCandidateIds),
-    ]).then(([subRes, toRes]) => {
-      setAvailSubmitted(new Set((subRes.data ?? []).map((r: any) => r.candidate_id)));
-      const m = new Map<string, { title: string; start_date: string; end_date: string }[]>();
-      (toRes.data ?? []).forEach((r: any) => {
-        const arr = m.get(r.candidate_id) ?? [];
-        arr.push({ title: r.title, start_date: r.start_date, end_date: r.end_date });
-        m.set(r.candidate_id, arr);
-      });
-      setCandTimeOff(m);
-    });
-  }, [shortlist]);
-
   useEffect(() => { loadAll(); }, [id]);
 
-  // Build pool: group shortlist entries by candidate + source
-  const pool = useMemo((): PoolCandidate[] => {
-    const map = new Map<string, PoolCandidate>();
-    shortlist.forEach((e) => {
-      const meta = candMeta[e.candidate_id];
+  // Unified Candidate Applications list (invited, applied, confirmed, or rejected)
+  const applicationCandidates = useMemo((): ApplicationCandidate[] => {
+    const ids = new Set<string>();
+    shortlist.forEach((e) => ids.add(e.candidate_id));
+    candidateOffersMap.forEach((_, cid) => ids.add(cid));
+    invitedCandidateIds.forEach((cid) => ids.add(cid));
+    shifts.forEach((s) => { if (s.candidate_id) ids.add(s.candidate_id); });
+
+    const list: ApplicationCandidate[] = [];
+    ids.forEach((cid) => {
+      const meta = candMeta[cid];
       if (!meta) return;
-      if (!map.has(e.candidate_id)) {
-        map.set(e.candidate_id, {
-          candidate_id: e.candidate_id, ...meta,
-          source: e.source as "app" | "manual", entries: [],
+      const offers = candidateOffersMap.get(cid) ?? [];
+      const offersByShift = new Map<string, { source: string | null; status: string }>();
+      offers.forEach((o) => {
+        const matchedShift = o.temp_shift_id
+          ? shifts.find((s) => s.id === o.temp_shift_id)
+          : shifts.find((s) => s.shift_date === o.shift_date);
+        if (matchedShift) {
+          offersByShift.set(matchedShift.id, { source: o.source, status: o.status });
+        }
+      });
+      // Fall back to shortlist entries for any shift without an offer row
+      shortlist
+        .filter((e) => e.candidate_id === cid && e.shift_id && !offersByShift.has(e.shift_id))
+        .forEach((e) => {
+          offersByShift.set(e.shift_id, {
+            source: e.source === "app" ? "self_application" : "crm_invite",
+            status: e.status === "confirmed" ? "confirmed" : e.status === "declined" ? "declined" : "pending",
+          });
         });
-      }
-      const p = map.get(e.candidate_id);
-      if (!p) return;
-      // If any entry is app, mark as app
-      if (e.source === "app") p.source = "app";
-      if (e.shift_id) p.entries.push({ shift_id: e.shift_id, status: e.status });
-    });
-    // Invitations remain visible without manufacturing shortlist rows.
-    candidateOffersMap.forEach((offers, candidateId) => {
-      const meta = candMeta[candidateId];
-      if (!meta || !offers.some((o) => o.source === "crm_invite" && ["offered", "pending"].includes(o.status))) return;
-      const existing = map.get(candidateId);
-      if (existing) {
-        if (!offers.some(hasCandidateResponded)) existing.source = "manual";
-      } else {
-        map.set(candidateId, { candidate_id: candidateId, ...meta, source: "manual", entries: [] });
-      }
-    });
-    return Array.from(map.values());
-  }, [shortlist, candMeta, candidateOffersMap]);
 
-  const appPool = pool.filter((c) => c.source === "app");
-  const manualPool = pool.filter((c) => c.source !== "app");
-  const existingCandidateIds = pool.map((c) => c.candidate_id);
+      const isSelfApp =
+        offers.some((o) => o.source === "self_application" || o.source === null) ||
+        shortlist.some((e) => e.candidate_id === cid && e.source === "app");
+      const hasResponded = offers.some(hasCandidateResponded) || shifts.some((s) => s.candidate_id === cid);
+      const unansweredInvite = !hasResponded && (invitedCandidateIds.has(cid) || offers.some((o) => o.source === "crm_invite" && o.status === "offered"));
 
-  // Confirm: find/create shortlist entry then update
-  const assignCandidate = async (shiftId: string, candidateId: string) => {
-    // Upsert shortlist entry as confirmed
+      list.push({
+        candidate_id: cid,
+        ...meta,
+        source: isSelfApp ? "app" : "invited",
+        unansweredInvite,
+        offersByShift,
+      });
+    });
+    return list;
+  }, [shortlist, candMeta, candidateOffersMap, invitedCandidateIds, shifts]);
+
+  // Per-shift pending applicant counts for Shifts table
+  const pendingApplicantsByShift = useMemo(() => {
+    const counts = new Map<string, number>();
+    shifts.forEach((s) => {
+      let n = 0;
+      applicationCandidates.forEach((c) => {
+        const offer = c.offersByShift.get(s.id);
+        const isConf = s.candidate_id === c.candidate_id && (s.shift_status ?? s.status) === "confirmed";
+        if (getCandidateShiftChipState(offer, isConf) === "pending") n += 1;
+      });
+      counts.set(s.id, n);
+    });
+    return counts;
+  }, [shifts, applicationCandidates]);
+
+  // Smart Match interaction status per candidate
+  const interactionStatusByCandidate = useMemo(() => {
+    const m = new Map<string, SmartMatchInteractionStatus>();
+    applicationCandidates.forEach((c) => {
+      const isConfirmed = shifts.some((s) => s.candidate_id === c.candidate_id && (s.shift_status ?? s.status) === "confirmed");
+      if (isConfirmed) { m.set(c.candidate_id, "Confirmed"); return; }
+      const hasPending = Array.from(c.offersByShift.values()).some((o) =>
+        getCandidateShiftChipState(o, false) === "pending",
+      );
+      if (hasPending) { m.set(c.candidate_id, "Applied"); return; }
+      if (invitedCandidateIds.has(c.candidate_id) || c.unansweredInvite) {
+        m.set(c.candidate_id, "Invited");
+      }
+    });
+    return m;
+  }, [applicationCandidates, shifts, invitedCandidateIds]);
+
+  // Confirm: per-shift confirmation from Candidate Applications
+  const confirmShiftForCandidate = async (shiftId: string, candidateId: string) => {
+    const shift = shifts.find((s) => s.id === shiftId);
+    const cand = applicationCandidates.find((c) => c.candidate_id === candidateId);
     const { error: e1 } = await supabase.from("shift_shortlist").upsert(
-      { booking_id: id, shift_id: shiftId, candidate_id: candidateId, status: "confirmed", source: pool.find((c) => c.candidate_id === candidateId)?.source ?? "manual" },
+      { booking_id: id, shift_id: shiftId, candidate_id: candidateId, status: "confirmed", source: cand?.source === "app" ? "app" : "manual" },
       { onConflict: "shift_id,candidate_id" }
     );
     if (e1) { toast.error("Failed: " + e1.message); return; }
-    // Update shift record
     const { error: e2 } = await supabase.from("temp_shifts")
       .update({ candidate_id: candidateId, status: "confirmed", shift_status: "confirmed" })
       .eq("id", shiftId);
     if (e2) { toast.error("Failed to update shift: " + e2.message); return; }
-    // Send confirmation notification to candidate (updates shift_offers + push notification)
+    await supabase.from("shift_offers")
+      .update({ status: "confirmed" })
+      .eq("booking_group_id", id)
+      .eq("candidate_id", candidateId)
+      .eq("temp_shift_id", shiftId);
     await (supabase as any).functions.invoke("confirm-shift-booking", {
       body: { shift_id: shiftId, candidate_id: candidateId, booking_id: id },
     });
+    if (shift) {
+      await supabase.from("candidate_notifications").insert({
+        candidate_id: candidateId,
+        type: "shift_confirmed",
+        title: "Shift Confirmed",
+        body: buildShiftConfirmedMessage(shift.shift_date, booking?.client_name ?? "the client"),
+        link_to: "/shifts",
+        read: false,
+      });
+    }
     toast.success("Shift confirmed successfully");
     loadAll();
   };
 
-  const unassignCandidate = async (shiftId: string, candidateId: string) => {
-    await supabase.from("temp_shifts").update({ shift_status: "unfilled", status: "unfilled", candidate_id: null }).eq("id", shiftId);
-    await supabase.from("shift_shortlist").update({ status: "shortlisted" }).eq("shift_id", shiftId).eq("candidate_id", candidateId);
-    toast.success("Assignment removed — shift is back to unfilled");
+  const rejectShiftForCandidate = async (shiftId: string, candidateId: string) => {
+    const shift = shifts.find((s) => s.id === shiftId);
+    await supabase.from("shift_shortlist")
+      .update({ status: "declined" })
+      .eq("shift_id", shiftId)
+      .eq("candidate_id", candidateId);
+    await supabase.from("shift_offers")
+      .update({ status: "declined" })
+      .eq("booking_group_id", id)
+      .eq("candidate_id", candidateId)
+      .eq("temp_shift_id", shiftId);
+    if (shift) {
+      await supabase.from("candidate_notifications").insert({
+        candidate_id: candidateId,
+        type: "shift_rejected",
+        title: "Shift Application Update",
+        body: buildShiftRejectedMessage(shift.shift_date, booking?.client_name ?? "the client"),
+        link_to: "/shifts",
+        read: false,
+      });
+    }
+    toast.success("Candidate rejected for shift");
     loadAll();
+  };
+
+  const rejectAllPendingForCandidate = async (candidateId: string, pendingShiftIds: string[]) => {
+    if (pendingShiftIds.length === 0) return;
+    await supabase.from("shift_shortlist")
+      .update({ status: "declined" })
+      .eq("booking_id", id)
+      .eq("candidate_id", candidateId)
+      .in("shift_id", pendingShiftIds);
+    await supabase.from("shift_offers")
+      .update({ status: "declined" })
+      .eq("booking_group_id", id)
+      .eq("candidate_id", candidateId)
+      .in("temp_shift_id", pendingShiftIds);
+    const firstShift = shifts.find((s) => s.id === pendingShiftIds[0]);
+    await supabase.from("candidate_notifications").insert({
+      candidate_id: candidateId,
+      type: "shift_rejected",
+      title: "Shift Application Update",
+      body: firstShift
+        ? buildShiftRejectedMessage(firstShift.shift_date, booking?.client_name ?? "the client")
+        : `Your application at ${booking?.client_name ?? "the client"} was not successful. We hope to find you another shift soon.`,
+      link_to: "/shifts",
+      read: false,
+    });
+    toast.success("All pending shifts rejected for candidate");
+    loadAll();
+  };
+
+  const unassignCandidate = async (shiftId: string, candidateId: string) => {
+    const shift = shifts.find((s) => s.id === shiftId);
+    await supabase.from("temp_shifts").update({ shift_status: "unfilled", status: "unfilled", candidate_id: null }).eq("id", shiftId);
+    await supabase.from("shift_shortlist").update({ status: "declined" }).eq("shift_id", shiftId).eq("candidate_id", candidateId);
+    await supabase.from("shift_offers")
+      .update({ status: "cancelled", cancelled_at: new Date().toISOString() })
+      .eq("booking_group_id", id)
+      .eq("candidate_id", candidateId)
+      .eq("temp_shift_id", shiftId);
+    if (shift) {
+      await supabase.from("candidate_notifications").insert({
+        candidate_id: candidateId,
+        type: "shift_cancelled",
+        title: "Shift Cancelled",
+        body: buildShiftCancelledByRecruiterMessage(shift.shift_date, booking?.client_name ?? "the client"),
+        link_to: "/shifts",
+        read: false,
+      });
+    }
+    toast.success("Confirmed shift cancelled — shift returned to unfilled");
+    loadAll();
+  };
+
+  const updateShiftRates = async (shiftId: string, ratePerHour: number | null, chargeRate: number | null) => {
+    const { error } = await supabase
+      .from("temp_shifts")
+      .update({ rate_per_hour: ratePerHour, charge_rate: chargeRate })
+      .eq("id", shiftId);
+    if (error) {
+      toast.error("Failed to update rates: " + error.message);
+      return;
+    }
+    setShifts((prev) =>
+      prev.map((s) => (s.id === shiftId ? { ...s, rate_per_hour: ratePerHour, charge_rate: chargeRate } : s)),
+    );
+    toast.success("Rates updated");
   };
 
   const cancelShift = async (shiftId: string) => {
@@ -1551,11 +821,22 @@ function Page() {
   if (!booking) return <div className="max-w-[1200px] mx-auto pt-16 text-center text-muted-foreground">Booking not found.</div>;
 
   const isActive = booking.status === "active";
+  const bookingDisplayStatus = deriveBookingStatus(booking.status, shifts);
+  const bookingStatusBadgeClass =
+    bookingDisplayStatus === "Filled"
+      ? "bg-green-100 text-green-700"
+      : bookingDisplayStatus === "Partially Filled"
+      ? "bg-amber-100 text-amber-800"
+      : bookingDisplayStatus === "Cancelled"
+      ? "bg-muted text-muted-foreground"
+      : "bg-teal/15 text-teal-foreground";
+  const activeShifts = shifts.filter((s) => (s.shift_status ?? s.status) !== "cancelled");
+  const bookingTypeLabel = activeShifts.length > 1 ? "Multi-day Temp" : "Temp Booking";
 
   return (
     <div className="max-w-[1200px] mx-auto space-y-6 pt-2">
 
-      {/* Back + header */}
+      {/* Section A: Booking Header */}
       <div>
         <button onClick={() => navigate({ to: "/bookings" })}
           className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mb-2 transition-colors">
@@ -1568,11 +849,13 @@ function Page() {
               <div className="flex items-center gap-2 text-sm text-muted-foreground mt-0.5 flex-wrap">
                 {booking.branch_name && <span>{booking.branch_name}</span>}
                 {booking.qualification_required && <><span>·</span><span>{fmtQual(booking.qualification_required)}</span></>}
+                <span>·</span>
+                <span>{bookingTypeLabel}</span>
                 {booking.created_by_name && <><span>·</span><span>Created by {booking.created_by_name}</span></>}
               </div>
             </div>
-            <span className={`inline-flex items-center h-6 px-3 rounded-full text-xs font-semibold ${isActive ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"}`}>
-              {isActive ? "Active" : "Cancelled"}
+            <span className={`inline-flex items-center h-6 px-3 rounded-full text-xs font-semibold ${bookingStatusBadgeClass}`}>
+              {bookingDisplayStatus}
             </span>
           </div>
           <div className="mt-4 space-y-1">
@@ -1589,78 +872,26 @@ function Page() {
         </div>
       </div>
 
-      {/* ── Candidate Pool ── */}
-      <div className="bg-card rounded-2xl shadow-[var(--shadow-card)] overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b">
-          <h2 className="font-semibold text-sm">
-            Candidate Pool
-            <span className="text-muted-foreground font-normal ml-1">({pool.length})</span>
-          </h2>
-          {isActive && (
-            <button onClick={() => setShowSmartMatch(true)}
-              className="h-8 px-3.5 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90 inline-flex items-center gap-1.5">
-              <UserPlus className="h-3 w-3" /> Add candidate
-            </button>
-          )}
-        </div>
+      {/* Section B: Smart Match — Inline Panel */}
+      <SmartMatchPanel
+        booking={booking}
+        shifts={activeShifts}
+        isActive={isActive}
+        interactionStatusByCandidate={interactionStatusByCandidate}
+        onCandidateClick={setDrawerCandidateId}
+        onInvited={() => { void loadAll(); }}
+      />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x">
-          {/* App applicants */}
-          <div className="p-4 space-y-2">
-            <div className="flex items-center gap-2 mb-3">
-              <Smartphone className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                App applicants ({appPool.length})
-              </span>
-            </div>
-            {appPool.length === 0 ? (
-              <div className="text-xs text-muted-foreground border border-dashed rounded-xl px-4 py-4 text-center">
-                Candidates who apply via the app will appear here automatically.
-              </div>
-            ) : (
-              appPool.map((c) => (
-                <AppCandidateCard key={c.candidate_id} candidate={c} shifts={shifts} onCandidateClick={setDrawerCandidateId} availSubmitted={availSubmitted} candTimeOff={candTimeOff} acceptedDates={appAcceptedDates.get(c.candidate_id) ?? new Set()} onReject={rejectAppCandidate} offers={candidateOffersMap.get(c.candidate_id) ?? []} />
-              ))
-            )}
-          </div>
-
-          {/* Manually added */}
-          <div className="p-4 space-y-2">
-            <div className="flex items-center gap-2 mb-3">
-              <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Manually added ({manualPool.length})
-              </span>
-            </div>
-            {manualPool.length === 0 ? (
-              <div className="text-xs text-muted-foreground border border-dashed rounded-xl px-4 py-4 text-center">
-                No candidates added yet.
-              </div>
-            ) : (
-              manualPool.map((c) => {
-                const offers = candidateOffersMap.get(c.candidate_id) ?? [];
-                const hasAccepted = offers.some((o) => o.source === "crm_invite" && o.status === "accepted");
-                const hasOffered = offers.some((o) => o.source === "crm_invite" && ["offered", "pending"].includes(o.status));
-                const offerState: "offered" | "accepted" | null = hasAccepted ? "accepted" : hasOffered ? "offered" : null;
-                return (
-                  <ManualCandidateCard
-                    key={c.candidate_id}
-                    candidate={c}
-                    shifts={shifts}
-                    onCandidateClick={setDrawerCandidateId}
-                    availSubmitted={availSubmitted}
-                    candTimeOff={candTimeOff}
-                    invited={invitedCandidateIds.has(c.candidate_id)}
-                    onInvite={inviteCandidate}
-                    offerState={offerState}
-                    onWithdraw={withdrawCandidate}
-                  />
-                );
-              })
-            )}
-          </div>
-        </div>
-      </div>
+      {/* Section C: Candidate Applications */}
+      <CandidateApplicationsPanel
+        candidates={applicationCandidates}
+        shifts={shifts}
+        isActive={isActive}
+        onCandidateClick={setDrawerCandidateId}
+        onConfirmShift={confirmShiftForCandidate}
+        onRejectShift={rejectShiftForCandidate}
+        onRejectAll={rejectAllPendingForCandidate}
+      />
 
       {/* ── Shifts Table ── */}
       <div className="bg-card rounded-2xl shadow-[var(--shadow-card)] overflow-hidden">
@@ -1674,7 +905,7 @@ function Page() {
           )}
         </div>
 
-        {shifts.length === 0 ? (
+        {activeShifts.length === 0 ? (
           <div className="py-12 text-center text-sm text-muted-foreground">
             No shifts added yet.{" "}
             {isActive && <button onClick={() => setShowAddDate(true)} className="text-teal underline">Add a date</button>}
@@ -1687,17 +918,19 @@ function Page() {
                   <th className="text-left font-semibold py-3 px-4">Date</th>
                   <th className="text-left font-semibold py-3 px-3">Time</th>
                   <th className="text-left font-semibold py-3 px-3">Type</th>
-                  <th className="text-left font-semibold py-3 px-3">Assign candidate</th>
-                  <th className="text-left font-semibold py-3 px-3">Rate / Charge</th>
+                  <th className="text-left font-semibold py-3 px-3">Qualification</th>
                   <th className="text-left font-semibold py-3 px-3">Status</th>
-                  <th className="py-3 px-4" />
+                  <th className="text-left font-semibold py-3 px-3">Candidate</th>
+                  <th className="text-left font-semibold py-3 px-3">Rate / Charge</th>
+                  <th className="text-right font-semibold py-3 px-4">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {shifts.filter((s) => (s.shift_status ?? s.status) !== 'cancelled').map((s) => {
+                {activeShifts.map((s) => {
                   const hours = s.total_hours ?? calcHours(s.start_time, s.end_time);
                   const isConfirmed = (s.shift_status ?? s.status) === "confirmed";
-                  const isCancelled = (s.shift_status ?? s.status) === "cancelled";
+                  const pendingCount = pendingApplicantsByShift.get(s.id) ?? 0;
+                  const rowStatus = deriveShiftRowStatus(s, pendingCount);
                   return (
                     <tr key={s.id} className="border-b last:border-0 hover:bg-muted/10 transition-colors">
                       <td className="py-3 px-4 text-sm font-medium whitespace-nowrap">{fmtDate(s.shift_date)}</td>
@@ -1707,36 +940,48 @@ function Page() {
                           : "—"}
                       </td>
                       <td className="py-3 px-3 text-xs text-muted-foreground">{shiftTypeLabel(s.shift_type)}</td>
+                      <td className="py-3 px-3 text-xs text-muted-foreground">{fmtQual(s.qualification_required)}</td>
                       <td className="py-3 px-3">
-                        {isCancelled ? (
-                          <span className="text-xs text-muted-foreground">—</span>
-                        ) : isConfirmed ? (
+                        {rowStatus.kind === "confirmed" ? (
+                          <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-green-100 text-green-700">
+                            <CheckCircle className="h-3 w-3" />Confirmed
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">
+                            <Clock className="h-3 w-3" />{rowStatus.label}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3">
+                        {isConfirmed ? (
                           <div className="flex items-center gap-2">
                             <button onClick={() => setDrawerCandidateId(s.candidate_id)}
                               className="text-sm font-medium text-green-700 hover:text-green-900 transition-colors">
                               {s.confirmed_name}
                             </button>
-                            <button onClick={() => unassignCandidate(s.id, s.candidate_id!)}
-                              className="h-5 px-2 rounded-full border border-muted text-[10px] text-muted-foreground hover:border-destructive/50 hover:text-destructive transition-colors">
-                              Unassign
-                            </button>
+                            {isActive && s.candidate_id && (
+                              <button onClick={() => unassignCandidate(s.id, s.candidate_id!)}
+                                className="h-5 px-2 rounded-full border border-muted text-[10px] text-muted-foreground hover:border-destructive/50 hover:text-destructive transition-colors">
+                                Unassign
+                              </button>
+                            )}
                           </div>
+                        ) : pendingCount > 0 ? (
+                          <span className="text-xs text-muted-foreground">
+                            {pendingCount} applicant{pendingCount !== 1 ? "s" : ""}
+                          </span>
                         ) : (
-                          <InlineAssign shift={s} pool={pool} onAssign={assignCandidate} candTimeOff={candTimeOff} candidateOffers={candidateOffersMap} />
+                          <span className="text-xs text-muted-foreground">—</span>
                         )}
                       </td>
-                      <td className="py-3 px-3 text-xs text-muted-foreground whitespace-nowrap">
-                        {s.rate_per_hour ? `£${s.rate_per_hour}/hr` : "—"}
-                        {s.charge_rate ? <span className="opacity-60"> / £{s.charge_rate}</span> : ""}
+                      <td className="py-3 px-3">
+                        <InlineRateChargeCell shift={s} disabled={!isActive} onSave={updateShiftRates} />
                       </td>
-                      <td className="py-3 px-3"><ShiftStatusBadge s={s} /></td>
                       <td className="py-3 px-4 text-right">
-                        {!isCancelled && (
-                          <button onClick={() => cancelShift(s.id)}
-                            className="text-[10px] text-muted-foreground hover:text-destructive px-2 py-1 rounded transition-colors">
-                            Cancel date
-                          </button>
-                        )}
+                        <button onClick={() => cancelShift(s.id)}
+                          className="text-[10px] text-muted-foreground hover:text-destructive px-2 py-1 rounded transition-colors">
+                          Cancel date
+                        </button>
                       </td>
                     </tr>
                   );
@@ -1838,20 +1083,9 @@ function Page() {
       )}
 
       {/* Modals */}
-      <AddDateModal bookingId={id} defaultQual={booking.qualification_required}
+      <AddShiftDatesModal bookingId={id} defaultQual={booking.qualification_required}
         open={showAddDate} onClose={() => setShowAddDate(false)}
         onCreated={() => { setShowAddDate(false); loadAll(); }} />
-
-      <SmartMatchModal
-        booking={booking}
-        shifts={shifts}
-        existingIds={existingCandidateIds}
-        invitedIds={invitedCandidateIds}
-        open={showSmartMatch}
-        onClose={() => setShowSmartMatch(false)}
-        onAdded={() => loadAll()}
-        onInvited={() => { void loadAll(); }}
-      />
 
       <CandidateDrawer candidateId={drawerCandidateId} onClose={() => setDrawerCandidateId(null)} />
     </div>

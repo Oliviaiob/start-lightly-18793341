@@ -3,6 +3,7 @@ import { Bell } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { buildCandidateCancelledMessage } from "@/lib/booking-workflow";
 
 type Activity = {
   id: string;
@@ -35,6 +36,26 @@ function timeAgo(iso: string) {
   if (h < 24) return `${h}h ago`;
   const d = Math.floor(h / 24);
   return `${d}d ago`;
+}
+
+function formatActivityDescription(a: Activity): string {
+  if (a.activity_type === "candidate_cancellation" && a.description) {
+    try {
+      const parsed = JSON.parse(a.description) as {
+        candidate_name?: string;
+        shift_date?: string;
+        client_name?: string;
+      };
+      return buildCandidateCancelledMessage(
+        parsed.candidate_name ?? "Candidate",
+        parsed.shift_date ?? "",
+        parsed.client_name ?? "the client",
+      );
+    } catch {
+      // fall through to raw description
+    }
+  }
+  return a.description || `${a.activity_type || "updated"} ${a.entity_type || ""}`.trim();
 }
 
 export function NotificationsMenu() {
@@ -115,7 +136,7 @@ export function NotificationsMenu() {
                   <div className="text-sm leading-snug">
                     <span className="font-medium">{name}</span>{" "}
                     <span className="text-muted-foreground">
-                      {a.description || `${a.activity_type || "updated"} ${a.entity_type || ""}`.trim()}
+                      {formatActivityDescription(a)}
                     </span>
                   </div>
                   <div className="text-[11px] text-muted-foreground mt-0.5">
