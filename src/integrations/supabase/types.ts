@@ -3913,6 +3913,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      invite_candidate_to_booking: {
+        Args: { p_booking_id: string; p_candidate_id: string }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "user" | "owner" | "recruiter"

@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { hasCandidateResponded, shiftApplicationLabel } from "@/lib/shift-applications";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -425,10 +426,11 @@ function AvailDot({ candidateId, availSubmitted, candTimeOff, shiftDate }: {
   return <span className="h-2 w-2 rounded-full bg-amber-400 inline-block" title="No availability submitted this week" />;
 }
 
-function AppCandidateCard({ candidate, shifts, onCandidateClick, availSubmitted, candTimeOff, acceptedDates, onReject }: {
+function AppCandidateCard({ candidate, shifts, onCandidateClick, availSubmitted, candTimeOff, acceptedDates, onReject, offers }: {
   candidate: PoolCandidate; shifts: Shift[]; onCandidateClick: (id: string) => void;
   availSubmitted: Set<string>; candTimeOff: Map<string, { title: string; start_date: string; end_date: string }[]>;
   acceptedDates: Set<string>; onReject: (candidateId: string) => void;
+  offers: ShiftOfferSummary[];
 }) {
   const [rejecting, setRejecting] = useState(false);
   const acceptedCount = acceptedDates.size;
@@ -463,7 +465,7 @@ function AppCandidateCard({ candidate, shifts, onCandidateClick, availSubmitted,
           <div className="flex items-center gap-1.5">
             <AvailDot candidateId={candidate.candidate_id} availSubmitted={availSubmitted} candTimeOff={candTimeOff} />
             <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-teal/10 text-teal-foreground">
-              <Smartphone className="h-2.5 w-2.5" /> App
+              <Smartphone className="h-2.5 w-2.5" /> {offers.some((o) => o.source === "self_application" || o.source === null) ? "Applied" : offers[0] ? shiftApplicationLabel(offers[0]) : "App"}
             </span>
           </div>
           <span className="text-[10px] text-muted-foreground font-medium">
@@ -540,11 +542,11 @@ function ManualCandidateCard({ candidate, shifts, onCandidateClick, availSubmitt
             <AvailDot candidateId={candidate.candidate_id} availSubmitted={availSubmitted} candTimeOff={candTimeOff} />
             {offerState === "accepted" ? (
               <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-green-100 text-green-700 border border-green-200">
-                <CheckCircle className="h-2.5 w-2.5" /> Applied
+                <CheckCircle className="h-2.5 w-2.5" /> Accepted invite
               </span>
             ) : (offerState === "offered" || invited) ? (
-              <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-teal/10 text-teal-foreground border border-teal/20">
-                <Bell className="h-2.5 w-2.5" /> Invited
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold bg-teal/10 text-teal-foreground border border-teal/20">
+                <Bell className="h-2.5 w-2.5 shrink-0" /> Invited, awaiting response
               </span>
             ) : (
               <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-semibold bg-navy/10 text-navy">
@@ -1084,11 +1086,11 @@ function SmartMatchModal({ booking, shifts, existingIds, invitedIds, open, onClo
 
   const sendInvite = async (candidateId: string) => {
     setInvitingId(candidateId);
-    const { error } = await (supabase as any).functions.invoke("send-shift-invite", {
-      body: { booking_id: booking.id, candidate_id: candidateId },
+    const { error } = await supabase.rpc("invite_candidate_to_booking", {
+      p_booking_id: booking.id, p_candidate_id: candidateId,
     });
     setInvitingId(null);
-    if (error) { toast.error("Failed to send invite"); return; }
+    if (error) { toast.error(error.message); return; }
     onInvited(candidateId);
     toast.success("Invite sent");
   };
@@ -1258,7 +1260,7 @@ function Page() {
       supabase.from("bookings").select(`id,client_id,branch_id,qualification_required,notes,status,clients(company_name),client_branches(branch_name),profiles!created_by(first_name,last_name)`).eq("id", id).maybeSingle(),
       supabase.from("temp_shifts").select(`id,shift_date,shift_type,start_time,end_time,qualification_required,status,shift_status,candidate_id,rate_per_hour,charge_rate,total_hours,notes,candidates(first_name,last_name,phone)`).eq("booking_id", id).order("shift_date"),
       supabase.from("shift_shortlist").select(`id,shift_id,candidate_id,status,source,booking_id,candidates(first_name,last_name,phone,qualification_level,has_dbs)`).eq("booking_id", id),
-      supabase.from("shift_offers").select("candidate_id,temp_shift_id,shift_date,source,status").eq("booking_group_id", id).not("status", "in", '("withdrawn","cancelled")'),
+      supabase.from("shift_offers").select("candidate_id,temp_shift_id,shift_date,source,status,candidates(first_name,last_name,phone,qualification_level,has_dbs)").eq("booking_group_id", id).not("status", "in", '("withdrawn","cancelled")'),
       (supabase as any).from("shift_invitations").select("candidate_id,status").eq("booking_id", id),
       (supabase as any).from("activity_log").select("id,activity_type,description,source,created_at").eq("entity_type","booking").eq("entity_id",id).order("created_at",{ascending:false}),
     ]);
@@ -1286,7 +1288,7 @@ function Page() {
 
     // Build candidate metadata from shortlist
     const meta: typeof candMeta = {};
-    ((slRes.data ?? []) as any[]).forEach((e) => {
+    ([...(slRes.data ?? []), ...(soRes.data ?? [])] as any[]).forEach((e) => {
       if (!meta[e.candidate_id] && e.candidates) {
         const fn = e.candidates.first_name ?? "";
         const ln = e.candidates.last_name ?? "";
@@ -1311,21 +1313,21 @@ function Page() {
     // Build full offers map for InlineAssign + ManualCandidateCard display state
     const offersMap = new Map<string, ShiftOfferSummary[]>();
     ((soRes.data ?? []) as any[]).forEach((o) => {
-      if (o.status === "pending" || o.status === "accepted") {
+      if (hasCandidateResponded(o)) {
         if (!acceptedMap.has(o.candidate_id)) acceptedMap.set(o.candidate_id, new Set());
-        acceptedMap.get(o.candidate_id)!.add(o.shift_date);
+        acceptedMap.get(o.candidate_id)?.add(o.shift_date);
       }
       if (!offersMap.has(o.candidate_id)) offersMap.set(o.candidate_id, []);
-      offersMap.get(o.candidate_id)!.push({ source: o.source ?? null, status: o.status, temp_shift_id: o.temp_shift_id ?? null });
+      offersMap.get(o.candidate_id)?.push({ source: o.source ?? null, status: o.status, temp_shift_id: o.temp_shift_id ?? null });
     });
     setAppAcceptedDates(acceptedMap);
     setCandidateOffersMap(offersMap);
 
     // Build invited candidates set — only active 'invited' status (not withdrawn)
     setInvitedCandidateIds(new Set(
-      ((invRes.data ?? []) as any[])
+      [...((soRes.data ?? []) as any[]).filter((o) => o.source === "crm_invite" && o.status === "offered").map((o) => o.candidate_id), ...((invRes.data ?? []) as any[])
         .filter((r) => r.status === "invited")
-        .map((r) => r.candidate_id)
+        .map((r) => r.candidate_id)]
     ));
     setActivityLog((actLogRes?.data ?? []) as ActivityLogEntry[]);
 
@@ -1348,10 +1350,10 @@ function Page() {
   };
 
   const inviteCandidate = async (candidateId: string) => {
-    const { error } = await (supabase as any).functions.invoke("send-shift-invite", {
-      body: { booking_id: id, candidate_id: candidateId },
+    const { error } = await supabase.rpc("invite_candidate_to_booking", {
+      p_booking_id: id, p_candidate_id: candidateId,
     });
-    if (error) { toast.error("Failed to send invite"); return; }
+    if (error) { toast.error(error.message); return; }
     toast.success("Invite sent");
     loadAll();
   };
@@ -1419,13 +1421,25 @@ function Page() {
           source: e.source as "app" | "manual", entries: [],
         });
       }
-      const p = map.get(e.candidate_id)!;
+      const p = map.get(e.candidate_id);
+      if (!p) return;
       // If any entry is app, mark as app
       if (e.source === "app") p.source = "app";
       if (e.shift_id) p.entries.push({ shift_id: e.shift_id, status: e.status });
     });
+    // Invitations remain visible without manufacturing shortlist rows.
+    candidateOffersMap.forEach((offers, candidateId) => {
+      const meta = candMeta[candidateId];
+      if (!meta || !offers.some((o) => o.source === "crm_invite" && ["offered", "pending"].includes(o.status))) return;
+      const existing = map.get(candidateId);
+      if (existing) {
+        if (!offers.some(hasCandidateResponded)) existing.source = "manual";
+      } else {
+        map.set(candidateId, { candidate_id: candidateId, ...meta, source: "manual", entries: [] });
+      }
+    });
     return Array.from(map.values());
-  }, [shortlist, candMeta]);
+  }, [shortlist, candMeta, candidateOffersMap]);
 
   const appPool = pool.filter((c) => c.source === "app");
   const manualPool = pool.filter((c) => c.source !== "app");
@@ -1605,7 +1619,7 @@ function Page() {
               </div>
             ) : (
               appPool.map((c) => (
-                <AppCandidateCard key={c.candidate_id} candidate={c} shifts={shifts} onCandidateClick={setDrawerCandidateId} availSubmitted={availSubmitted} candTimeOff={candTimeOff} acceptedDates={appAcceptedDates.get(c.candidate_id) ?? new Set()} onReject={rejectAppCandidate} />
+                <AppCandidateCard key={c.candidate_id} candidate={c} shifts={shifts} onCandidateClick={setDrawerCandidateId} availSubmitted={availSubmitted} candTimeOff={candTimeOff} acceptedDates={appAcceptedDates.get(c.candidate_id) ?? new Set()} onReject={rejectAppCandidate} offers={candidateOffersMap.get(c.candidate_id) ?? []} />
               ))
             )}
           </div>
@@ -1626,7 +1640,7 @@ function Page() {
               manualPool.map((c) => {
                 const offers = candidateOffersMap.get(c.candidate_id) ?? [];
                 const hasAccepted = offers.some((o) => o.source === "crm_invite" && o.status === "accepted");
-                const hasOffered = offers.some((o) => o.source === "crm_invite" && o.status === "offered");
+                const hasOffered = offers.some((o) => o.source === "crm_invite" && ["offered", "pending"].includes(o.status));
                 const offerState: "offered" | "accepted" | null = hasAccepted ? "accepted" : hasOffered ? "offered" : null;
                 return (
                   <ManualCandidateCard
@@ -1836,7 +1850,7 @@ function Page() {
         open={showSmartMatch}
         onClose={() => setShowSmartMatch(false)}
         onAdded={() => loadAll()}
-        onInvited={(candidateId) => setInvitedCandidateIds((prev) => new Set([...prev, candidateId]))}
+        onInvited={() => { void loadAll(); }}
       />
 
       <CandidateDrawer candidateId={drawerCandidateId} onClose={() => setDrawerCandidateId(null)} />
