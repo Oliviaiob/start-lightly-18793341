@@ -2999,6 +2999,7 @@ export type Database = {
           end_time: string | null
           hours: number | null
           id: string
+          invite_viewed_at: string | null
           is_multi_day: boolean | null
           is_new: boolean | null
           location_postcode: string | null
@@ -3032,6 +3033,7 @@ export type Database = {
           end_time?: string | null
           hours?: number | null
           id?: string
+          invite_viewed_at?: string | null
           is_multi_day?: boolean | null
           is_new?: boolean | null
           location_postcode?: string | null
@@ -3064,6 +3066,7 @@ export type Database = {
           end_time?: string | null
           hours?: number | null
           id?: string
+          invite_viewed_at?: string | null
           is_multi_day?: boolean | null
           is_new?: boolean | null
           location_postcode?: string | null
@@ -3873,11 +3876,14 @@ export type Database = {
       candidate_open_shifts: {
         Args: Record<PropertyKey, never>
         Returns: {
+          approx_lat: number
+          approx_lng: number
           booking_id: string
           branch_location: string
           branch_name: string
           branch_postcode: string
           client_name: string
+          client_type: string
           created_at: string
           end_time: string
           id: string
