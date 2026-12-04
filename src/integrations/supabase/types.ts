@@ -3841,6 +3841,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_for_open_shift: {
+        Args: {
+          p_booking_id: string
+          p_candidate_id: string
+          p_temp_shift_ids: string[]
+        }
+        Returns: Json
+      }
       apply_for_shift: {
         Args: {
           p_booking_id: string
@@ -3853,6 +3861,21 @@ export type Database = {
         Args: { p_booking_id: string }
         Returns: {
           temp_shift_id: string
+        }[]
+      }
+      candidate_open_shifts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          booking_id: string
+          branch_location: string
+          branch_name: string
+          branch_postcode: string
+          client_name: string
+          end_time: string
+          id: string
+          qualification_required: string
+          shift_date: string
+          start_time: string
         }[]
       }
       candidate_shift_bookings: {
