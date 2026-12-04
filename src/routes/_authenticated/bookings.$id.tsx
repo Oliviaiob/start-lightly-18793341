@@ -872,27 +872,6 @@ function Page() {
         </div>
       </div>
 
-      {/* Section B: Smart Match — Inline Panel */}
-      <SmartMatchPanel
-        booking={booking}
-        shifts={activeShifts}
-        isActive={isActive}
-        interactionStatusByCandidate={interactionStatusByCandidate}
-        onCandidateClick={setDrawerCandidateId}
-        onInvited={() => { void loadAll(); }}
-      />
-
-      {/* Section C: Candidate Applications */}
-      <CandidateApplicationsPanel
-        candidates={applicationCandidates}
-        shifts={shifts}
-        isActive={isActive}
-        onCandidateClick={setDrawerCandidateId}
-        onConfirmShift={confirmShiftForCandidate}
-        onRejectShift={rejectShiftForCandidate}
-        onRejectAll={rejectAllPendingForCandidate}
-      />
-
       {/* ── Shifts Table ── */}
       <div className="bg-card rounded-2xl shadow-[var(--shadow-card)] overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 border-b">
@@ -991,6 +970,27 @@ function Page() {
           </div>
         )}
       </div>
+
+      {/* Section B: Smart Match — Inline Panel */}
+      <SmartMatchPanel
+        booking={booking}
+        shifts={activeShifts}
+        isActive={isActive}
+        interactionStatusByCandidate={interactionStatusByCandidate}
+        onCandidateClick={setDrawerCandidateId}
+        onInvited={() => { void loadAll(); }}
+      />
+
+      {/* Section C: Candidate Applications */}
+      <CandidateApplicationsPanel
+        candidates={applicationCandidates}
+        shifts={shifts}
+        isActive={isActive}
+        onCandidateClick={setDrawerCandidateId}
+        onConfirmShift={confirmShiftForCandidate}
+        onRejectShift={rejectShiftForCandidate}
+        onRejectAll={rejectAllPendingForCandidate}
+      />
 
       {/* Financials */}
       <div className="bg-card rounded-2xl shadow-[var(--shadow-card)] px-6 py-5">
