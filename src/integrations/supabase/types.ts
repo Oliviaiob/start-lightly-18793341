@@ -3878,6 +3878,7 @@ export type Database = {
           branch_name: string
           branch_postcode: string
           client_name: string
+          created_at: string
           end_time: string
           id: string
           qualification_required: string
