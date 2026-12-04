@@ -261,6 +261,7 @@ export type Database = {
           id: string
           notes: string | null
           qualification_required: string | null
+          role_title: string | null
           status: string | null
           updated_at: string
         }
@@ -273,6 +274,7 @@ export type Database = {
           id?: string
           notes?: string | null
           qualification_required?: string | null
+          role_title?: string | null
           status?: string | null
           updated_at?: string
         }
@@ -284,6 +286,7 @@ export type Database = {
           id?: string
           notes?: string | null
           qualification_required?: string | null
+          role_title?: string | null
           status?: string | null
           updated_at?: string
         }
@@ -3889,6 +3892,7 @@ export type Database = {
           id: string
           notes: string
           qualification_required: string
+          role_title: string
           shift_date: string
           start_time: string
         }[]
@@ -3900,6 +3904,7 @@ export type Database = {
           client_id: string
           id: string
           qualification_required: string
+          role_title: string
           status: string
         }[]
       }

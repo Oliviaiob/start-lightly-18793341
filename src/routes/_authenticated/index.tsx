@@ -52,7 +52,7 @@ type ShiftRow = {
   end_time: string | null;
   status: string | null;
   shift_status: string | null;
-  booking?: { client?: { company_name: string | null } | null } | null;
+  booking?: { role_title?: string | null; client?: { company_name: string | null } | null } | null;
 };
 
 type Candidate = {
@@ -253,7 +253,7 @@ function Dashboard() {
         withScope(
           supabase
             .from("temp_shifts")
-            .select("id, shift_date, start_time, end_time, status, shift_status, booking:bookings!booking_id(client:clients(company_name))")
+            .select("id, shift_date, start_time, end_time, status, shift_status, booking:bookings!booking_id(role_title, client:clients(company_name))")
             .gte("shift_date", today)
             .neq("shift_status", "cancelled")
             .order("shift_date", { ascending: true })
@@ -436,6 +436,7 @@ function Dashboard() {
                   <div className="min-w-0 flex-1">
                     <div className="font-medium text-sm truncate">{s.booking?.client?.company_name || "Booking"}</div>
                     <div className="text-xs text-muted-foreground truncate">
+                      {s.booking?.role_title ? `${s.booking.role_title} · ` : ""}
                       {s.start_time?.slice(0, 5)}{s.end_time ? `–${s.end_time.slice(0, 5)}` : ""}
                     </div>
                   </div>

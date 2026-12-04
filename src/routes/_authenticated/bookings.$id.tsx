@@ -1,5 +1,6 @@
 import { brandHead } from "@/lib/brand";
 import { candidateClientName } from "@/lib/client-names";
+import { normalizeRoleTitle } from "@/lib/booking-role-title";
 import { hasCandidateResponded, shiftApplicationLabel } from "@/lib/shift-applications";
 import {
   buildShiftCancelledByRecruiterMessage,
@@ -32,7 +33,7 @@ type Booking = {
   id: string; client_id: string | null; client_name: string | null;
   candidate_client_name: string | null;
   branch_id: string | null; branch_name: string | null;
-  qualification_required: string | null; notes: string | null; status: string;
+  qualification_required: string | null; role_title: string | null; notes: string | null; status: string;
   created_by_name: string | null;
 };
 
@@ -456,6 +457,8 @@ function Page() {
   const [invitedCandidateIds, setInvitedCandidateIds] = useState<Set<string>>(new Set());
   const [editNotes, setEditNotes] = useState("");
   const [savingNotes, setSavingNotes] = useState(false);
+  const [editRoleTitle, setEditRoleTitle] = useState("");
+  const [savingRoleTitle, setSavingRoleTitle] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [cancellingBooking, setCancellingBooking] = useState(false);
   const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>([]);
@@ -463,7 +466,7 @@ function Page() {
 
   const loadAll = async () => {
     const [bRes, sRes, slRes, soRes, invRes, actLogRes] = await Promise.all([
-      supabase.from("bookings").select(`id,client_id,branch_id,qualification_required,notes,status,clients(company_name,display_name),client_branches(branch_name),profiles!created_by(first_name,last_name)`).eq("id", id).maybeSingle(),
+      supabase.from("bookings").select(`id,client_id,branch_id,qualification_required,role_title,notes,status,clients(company_name,display_name),client_branches(branch_name),profiles!created_by(first_name,last_name)`).eq("id", id).maybeSingle(),
       supabase.from("temp_shifts").select(`id,shift_date,shift_type,start_time,end_time,qualification_required,status,shift_status,candidate_id,rate_per_hour,charge_rate,total_hours,notes,candidates(first_name,last_name,phone)`).eq("booking_id", id).order("shift_date"),
       supabase.from("shift_shortlist").select(`id,shift_id,candidate_id,status,source,booking_id,candidates(first_name,last_name,phone,qualification_level,has_dbs)`).eq("booking_id", id),
       supabase.from("shift_offers").select("candidate_id,temp_shift_id,shift_date,source,status,candidates(first_name,last_name,phone,qualification_level,has_dbs)").eq("booking_group_id", id).not("status", "in", '("withdrawn","cancelled")'),
@@ -477,11 +480,12 @@ function Page() {
       id: b.id, client_id: b.client_id, client_name: b.clients?.company_name ?? null,
       candidate_client_name: candidateClientName(b.clients),
       branch_id: b.branch_id, branch_name: b.client_branches?.branch_name ?? null,
-      qualification_required: b.qualification_required, notes: b.notes,
+      qualification_required: b.qualification_required, role_title: b.role_title ?? null, notes: b.notes,
       status: b.status ?? "active",
       created_by_name: b.profiles ? `${b.profiles.first_name ?? ""} ${b.profiles.last_name ?? ""}`.trim() : null,
     });
     setEditNotes(b.notes ?? "");
+    setEditRoleTitle(b.role_title ?? "");
 
     setShifts(((sRes.data ?? []) as any[]).map((s) => ({
       id: s.id, shift_date: s.shift_date, shift_type: s.shift_type,
@@ -769,6 +773,19 @@ function Page() {
     toast.success("Notes saved");
   };
 
+  const saveRoleTitle = async () => {
+    let roleTitle: string;
+    try { roleTitle = normalizeRoleTitle(editRoleTitle); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Enter a job position / role title"); return; }
+    setSavingRoleTitle(true);
+    const { error } = await supabase.from("bookings").update({ role_title: roleTitle }).eq("id", id);
+    setSavingRoleTitle(false);
+    if (error) { toast.error("Failed to save: " + error.message); return; }
+    setEditRoleTitle(roleTitle);
+    setBooking((prev) => prev ? { ...prev, role_title: roleTitle } : prev);
+    toast.success("Role title saved");
+  };
+
   const cancelBooking = async () => {
     setCancellingBooking(true);
     // 1. Cancel all non-cancelled temp_shifts for this booking
@@ -851,6 +868,7 @@ function Page() {
               <h1 className="text-xl font-bold">{booking.client_name ?? "Unknown client"}</h1>
               <div className="flex items-center gap-2 text-sm text-muted-foreground mt-0.5 flex-wrap">
                 {booking.branch_name && <span>{booking.branch_name}</span>}
+                {booking.role_title && <><span>·</span><span className="font-medium text-foreground">{booking.role_title}</span></>}
                 {booking.qualification_required && <><span>·</span><span>{fmtQual(booking.qualification_required)}</span></>}
                 <span>·</span>
                 <span>{bookingTypeLabel}</span>
@@ -860,6 +878,19 @@ function Page() {
             <span className={`inline-flex items-center h-6 px-3 rounded-full text-xs font-semibold ${bookingStatusBadgeClass}`}>
               {bookingDisplayStatus}
             </span>
+          </div>
+          <div className="mt-4 space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">Job position / Role title *</label>
+            <div className="flex gap-2">
+              <input value={editRoleTitle} onChange={(e) => setEditRoleTitle(e.target.value)} maxLength={120}
+                placeholder="e.g. Nursery Practitioner, Private Nanny, Tutor"
+                className="flex-1 h-9 text-sm bg-muted/40 rounded-xl px-3 border-transparent focus:outline-none focus:ring-2 focus:ring-teal/40" />
+              <button onClick={saveRoleTitle} disabled={savingRoleTitle || editRoleTitle.trim() === (booking.role_title ?? "")}
+                className="h-8 px-3 rounded-full bg-navy text-white text-xs font-medium hover:opacity-90 disabled:opacity-50 self-center">
+                {savingRoleTitle ? "Saving…" : "Save"}
+              </button>
+            </div>
+            {!booking.role_title && <p className="text-xs text-destructive">Required — add a role title so candidates can see it.</p>}
           </div>
           <div className="mt-4 space-y-1">
             <label className="text-xs font-medium text-muted-foreground">Notes</label>

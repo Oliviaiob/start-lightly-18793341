@@ -2,6 +2,7 @@ import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BookingRoleInput } from "@/components/bookings/booking-role-input";
 import { bookingRoleToStorage } from "@/lib/booking-roles";
+import { normalizeRoleTitle } from "@/lib/booking-role-title";
 import { fmtQual } from "@/lib/utils";
 import { useEffect, useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,7 +40,7 @@ type ShiftEvent = {
 type Booking = {
   id: string; client_id: string | null; client_name: string | null;
   branch_id: string | null; branch_name: string | null;
-  qualification_required: string | null; notes: string | null; status: string;
+  qualification_required: string | null; role_title: string | null; notes: string | null; status: string;
   created_at: string; shift_count: number; confirmed_count: number;
   date_from: string | null; date_to: string | null;
   shifts: ShiftEvent[];
@@ -199,14 +200,14 @@ function NewBookingModal({ open, onClose, onCreated }: {
 }) {
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [branches, setBranches] = useState<BranchOption[]>([]);
-  const [form, setForm] = useState({ client_id: "", branch_id: "", qualification_required: "__none__", notes: "" });
+  const [form, setForm] = useState({ client_id: "", branch_id: "", role_title: "", qualification_required: "__none__", notes: "" });
   const [clientSearch, setClientSearch] = useState("");
   const [clientOpen, setClientOpen] = useState(false);
   const [clientLabel, setClientLabel] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!open) { setForm({ client_id: "", branch_id: "", qualification_required: "__none__", notes: "" }); setClientLabel(""); setClientSearch(""); setClientOpen(false); setBranches([]); return; }
+    if (!open) { setForm({ client_id: "", branch_id: "", role_title: "", qualification_required: "__none__", notes: "" }); setClientLabel(""); setClientSearch(""); setClientOpen(false); setBranches([]); return; }
     supabase.from("clients").select("id,company_name").eq("status", "active").order("company_name")
       .then(({ data }) => setClients((data ?? []).map((c: any) => ({ id: c.id, name: c.company_name }))));
   }, [open]);
@@ -224,6 +225,9 @@ function NewBookingModal({ open, onClose, onCreated }: {
 
   const save = async () => {
     if (!form.client_id) { toast.error("Select a client"); return; }
+    let roleTitle: string;
+    try { roleTitle = normalizeRoleTitle(form.role_title); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Enter a job position / role title"); return; }
     let qualification: string | null;
     try { qualification = bookingRoleToStorage(form.qualification_required); }
     catch (error) { toast.error(error instanceof Error ? error.message : "Enter a role for Other"); return; }
@@ -231,6 +235,7 @@ function NewBookingModal({ open, onClose, onCreated }: {
     const { data, error } = await supabase.from("bookings").insert({
       client_id: form.client_id,
       branch_id: form.branch_id || null,
+      role_title: roleTitle,
       qualification_required: qualification,
       notes: form.notes || null,
       status: "active",
@@ -289,6 +294,12 @@ function NewBookingModal({ open, onClose, onCreated }: {
           )}
 
           <div className="space-y-1">
+            <label className="text-xs font-medium text-muted-foreground">Job position / Role title *</label>
+            <Input value={form.role_title} onChange={(e) => set("role_title", e.target.value)} maxLength={120}
+              placeholder="e.g. Nursery Practitioner, Private Nanny, Tutor" className="h-10" />
+          </div>
+
+          <div className="space-y-1">
             <label className="text-xs font-medium text-muted-foreground">Qualification / role required</label>
             <BookingRoleInput value={form.qualification_required} onChange={(value) => set("qualification_required", value)} />
           </div>
@@ -329,7 +340,7 @@ function Page() {
     setLoading(true);
     const { data, error } = await supabase
       .from("bookings")
-      .select(`id,client_id,branch_id,qualification_required,notes,status,created_at,clients(company_name),client_branches(branch_name),temp_shifts(id,shift_date,shift_status)`)
+      .select(`id,client_id,branch_id,qualification_required,role_title,notes,status,created_at,clients(company_name),client_branches(branch_name),temp_shifts(id,shift_date,shift_status)`)
       .order("created_at", { ascending: false })
       .order("shift_date", { referencedTable: "temp_shifts", ascending: true });
 
@@ -346,7 +357,7 @@ function Page() {
       return {
         id: b.id, client_id: b.client_id, client_name: b.clients?.company_name ?? null,
         branch_id: b.branch_id, branch_name: b.client_branches?.branch_name ?? null,
-        qualification_required: b.qualification_required, notes: b.notes, status: b.status ?? "active",
+        qualification_required: b.qualification_required, role_title: b.role_title ?? null, notes: b.notes, status: b.status ?? "active",
         created_at: b.created_at, shift_count: rawShifts.length, confirmed_count: confirmed,
         date_from: dates[0] ?? null, date_to: dates[dates.length - 1] ?? null,
         shifts,
@@ -363,7 +374,7 @@ function Page() {
     return bookings.filter((b) => {
       if (statusFilter !== ALL && b.status !== statusFilter) return false;
       if (needle) {
-        const hay = `${b.client_name ?? ""} ${b.branch_name ?? ""} ${b.qualification_required ?? ""}`.toLowerCase();
+        const hay = `${b.client_name ?? ""} ${b.branch_name ?? ""} ${b.role_title ?? ""} ${b.qualification_required ?? ""}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
@@ -459,6 +470,7 @@ function Page() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-semibold text-sm">{b.client_name ?? "Unknown client"}</span>
                   {b.branch_name && <span className="text-xs text-muted-foreground">— {b.branch_name}</span>}
+                  {b.role_title && <span className="text-xs font-medium">· {b.role_title}</span>}
                   {b.qualification_required && (
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-navy/10 text-navy font-medium">{fmtQual(b.qualification_required)}</span>
                   )}
