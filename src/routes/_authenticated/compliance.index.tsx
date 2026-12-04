@@ -196,6 +196,7 @@ function Page() {
       (supabase as any)
         .from("candidate_documents")
         .select("id, candidate_id, document_type, file_name, uploaded_at, candidates(first_name, last_name)")
+        .or("status.is.null,status.neq.superseded")
         .order("uploaded_at", { ascending: false })
         .limit(30),
       (supabase as any)

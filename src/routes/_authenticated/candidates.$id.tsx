@@ -1197,7 +1197,7 @@ function Page() {
                   </label>
                 </div>
                 {(() => {
-                  const cvDocs = docs.filter(d => d.document_type === "cv");
+                  const cvDocs = docs.filter(d => d.document_type === "cv" && d.status !== "superseded");
                   if (cvDocs.length === 0 && !c.cv_original_url) {
                     return <div className="text-muted-foreground py-1">No CV uploaded yet.</div>;
                   }
