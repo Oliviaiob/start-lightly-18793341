@@ -140,24 +140,39 @@ export default function ApplicationsCentre() {
     );
   };
 
+  const findOrCreateCandidate = async (app: Application): Promise<{ id: string }> => {
+    const email = app.email?.trim();
+    if (email) {
+      const { data: existing, error: findErr } = await supabase
+        .from("candidates")
+        .select("id")
+        .eq("email", email)
+        .limit(1)
+        .maybeSingle();
+      if (findErr) throw new Error(findErr.message);
+      if (existing) return existing;
+    }
+    const { data: cand, error: cErr } = await supabase
+      .from("candidates")
+      .insert({
+        first_name: app.first_name,
+        last_name: app.last_name,
+        email: email || app.email,
+        phone: app.phone,
+        candidate_type: app.open_to_temp ? "temp" : "perm",
+        qualifications_text: app.qualifications,
+        source: "website",
+      } as any)
+      .select("id")
+      .single();
+    if (cErr || !cand) throw new Error(cErr?.message || "Failed to create candidate");
+    return cand;
+  };
+
   const handleApprove = async (app: Application) => {
     setActing(app.id);
     try {
-      const { data: cand, error: cErr } = await supabase
-        .from("candidates")
-        .insert({
-          first_name: app.first_name,
-          last_name: app.last_name,
-          email: app.email,
-          phone: app.phone,
-          candidate_type: app.open_to_temp ? "temporary" : "permanent",
-          qualifications: app.qualifications,
-          source: "jobs_site",
-        } as any)
-        .select("id")
-        .single();
-
-      if (cErr || !cand) throw new Error(cErr?.message || "Failed to create candidate");
+      const cand = await findOrCreateCandidate(app);
 
       if (app.job_reference) {
         const { data: job } = await supabase
@@ -214,22 +229,7 @@ export default function ApplicationsCentre() {
   const handleReject = async (app: Application) => {
     setActing(app.id);
     try {
-      const { data: cand, error: cErr } = await supabase
-        .from("candidates")
-        .insert({
-          first_name: app.first_name,
-          last_name: app.last_name,
-          email: app.email,
-          phone: app.phone,
-          candidate_type: app.open_to_temp ? "temporary" : "permanent",
-          qualifications: app.qualifications,
-          source: "jobs_site",
-          status: "rejected",
-        } as any)
-        .select("id")
-        .single();
-
-      if (cErr || !cand) throw new Error(cErr?.message || "Failed to create candidate");
+      const cand = await findOrCreateCandidate(app);
 
       await supabase
         .from("job_site_applications")
