@@ -1,0 +1,1 @@
+CREATE POLICY "Anon can upload to applications folder" ON storage.objects FOR INSERT TO anon WITH CHECK (bucket_id = 'candidate-documents' AND (storage.foldername(name))[1] = 'applications');
