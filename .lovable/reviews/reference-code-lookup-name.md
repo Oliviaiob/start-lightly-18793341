@@ -75,12 +75,12 @@ return json({
 Validation, name matching, duplicate handling and the answer-submission path must stay
 exactly as they are.
 
-## Why it was not applied here
+## Current blocker
 
-The deployed `receive-reference` function is not in this project's `supabase/functions`
-folder, and its source could not be found in the Burro Jobs Hub, Burro App, SOAR
-Recruitment Hub, Command Centre or Sammie Master snapshots, nor anywhere in this
-project's git history. The submission path writes referee answers that the CRM's
-`references` table does not all have columns for yet, so the function cannot be safely
-rewritten from its observable behaviour. Redeploying a guessed version would overwrite
-the live referee submission flow with no way to restore the original.
+The user supplied the complete current `receive-reference` source and asked for it to be
+saved at `supabase/functions/receive-reference/index.ts`. The project editor refused that
+path because this TanStack project blocks creating new local Edge Function paths, even
+though `receive-reference` is already deployed. No live function change or deployment was
+made. The required edit remains limited to the successful lookup-only response: read
+`first_name` and `last_name` from the candidate matching `ref.candidate_id`, then return
+them as `candidate_first_name` and `candidate_last_name` alongside the existing fields.
