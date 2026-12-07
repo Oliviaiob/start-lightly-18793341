@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { brandHead } from "@/lib/brand";
+import { formatActivityDescription } from "@/lib/activity-description";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -526,7 +527,7 @@ function Dashboard() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm truncate">
-                        {a.description || `${a.activity_type || "Updated"} ${a.entity_type || ""}`.trim()}
+                        {formatActivityDescription(a)}
                       </div>
                       {contextLine && (
                         link ? (
