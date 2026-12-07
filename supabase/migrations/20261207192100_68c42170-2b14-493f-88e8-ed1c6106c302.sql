@@ -1,0 +1,2 @@
+DROP POLICY "Staff can manage job site applications" ON public.job_site_applications;
+CREATE POLICY "Staff can manage job site applications" ON public.job_site_applications FOR ALL TO authenticated USING (public.has_role(auth.uid(), 'admin'::app_role)) WITH CHECK (public.has_role(auth.uid(), 'admin'::app_role));
