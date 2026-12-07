@@ -3,8 +3,6 @@ import { candidateClientName } from "@/lib/client-names";
 import { normalizeRoleTitle } from "@/lib/booking-role-title";
 import { hasCandidateResponded, shiftApplicationLabel } from "@/lib/shift-applications";
 import {
-  buildShiftCancelledByRecruiterMessage,
-  buildShiftConfirmedMessage,
   buildShiftRejectedMessage,
   deriveBookingStatus,
   deriveShiftRowStatus,
@@ -627,7 +625,6 @@ function Page() {
 
   // Confirm: per-shift confirmation from Candidate Applications
   const confirmShiftForCandidate = async (shiftId: string, candidateId: string) => {
-    const shift = shifts.find((s) => s.id === shiftId);
     const cand = applicationCandidates.find((c) => c.candidate_id === candidateId);
     const { error: e1 } = await supabase.from("shift_shortlist").upsert(
       { booking_id: id, shift_id: shiftId, candidate_id: candidateId, status: "confirmed", source: cand?.source === "app" ? "app" : "manual" },
@@ -643,19 +640,7 @@ function Page() {
       .eq("booking_group_id", id)
       .eq("candidate_id", candidateId)
       .eq("temp_shift_id", shiftId);
-    await (supabase as any).functions.invoke("confirm-shift-booking", {
-      body: { shift_id: shiftId, candidate_id: candidateId, booking_id: id },
-    });
-    if (shift) {
-      await supabase.from("candidate_notifications").insert({
-        candidate_id: candidateId,
-        type: "shift_confirmed",
-        title: "Shift Confirmed",
-        body: buildShiftConfirmedMessage(shift.shift_date, booking?.candidate_client_name ?? "the client"),
-        link_to: "/shifts",
-        read: false,
-      });
-    }
+    // The shared shift_offers trigger sends the single in-app and push notification.
     toast.success("Shift confirmed successfully");
     loadAll();
   };
@@ -713,7 +698,6 @@ function Page() {
   };
 
   const unassignCandidate = async (shiftId: string, candidateId: string) => {
-    const shift = shifts.find((s) => s.id === shiftId);
     await supabase.from("temp_shifts").update({ shift_status: "unfilled", status: "unfilled", candidate_id: null }).eq("id", shiftId);
     await supabase.from("shift_shortlist").update({ status: "declined" }).eq("shift_id", shiftId).eq("candidate_id", candidateId);
     await supabase.from("shift_offers")
@@ -721,16 +705,7 @@ function Page() {
       .eq("booking_group_id", id)
       .eq("candidate_id", candidateId)
       .eq("temp_shift_id", shiftId);
-    if (shift) {
-      await supabase.from("candidate_notifications").insert({
-        candidate_id: candidateId,
-        type: "shift_cancelled",
-        title: "Shift Cancelled",
-        body: buildShiftCancelledByRecruiterMessage(shift.shift_date, booking?.candidate_client_name ?? "the client"),
-        link_to: "/shifts",
-        read: false,
-      });
-    }
+    // The shared shift_offers trigger sends the single in-app and push notification.
     toast.success("Confirmed shift cancelled — shift returned to unfilled");
     loadAll();
   };
@@ -758,7 +733,7 @@ function Page() {
     if (error) { toast.error("Failed to cancel shift: " + error.message); return; }
     // Remove from local state immediately
     setShifts((prev) => prev.filter((s) => s.id !== shiftId));
-    // Trigger app-side cancellation + push notification
+    // Trigger app-side cancellation so the shared database notifies the candidate
     await (supabase as any).functions.invoke("cancel-shift-booking", {
       body: { shift_id: shiftId, booking_id: id },
     });
@@ -801,7 +776,7 @@ function Page() {
     const { error: bookingErr } = await supabase.from("bookings").update({ status: "cancelled" }).eq("id", id);
     if (bookingErr) { toast.error("Failed to cancel booking: " + bookingErr.message); setCancellingBooking(false); return; }
 
-    // 3. For assigned shifts — trigger cancellation flow (updates shift_offers + push notification)
+    // 3. For assigned shifts — trigger cancellation flow (updates shift_offers so the shared database notifies the candidate)
     const assignedShifts = activeShifts.filter((s) => s.candidate_id);
     await Promise.all(assignedShifts.map((s) =>
       (supabase as any).functions.invoke("cancel-shift-booking", {

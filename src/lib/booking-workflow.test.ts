@@ -72,3 +72,19 @@ test("notification message builders format confirm, reject, recruiter-cancel, an
     "Jake Morrison has cancelled their confirmed shift on Mon, 14 Dec at Little Stars.",
   );
 });
+
+test("CRM confirmed and cancelled shifts leave candidate alerts to the shared database", async () => {
+  const { readFileSync } = await import("node:fs");
+  const bookingSource = readFileSync(new URL("../routes/_authenticated/bookings.$id.tsx", import.meta.url), "utf8");
+  const cancellationSource = readFileSync(
+    new URL("../../supabase/functions/cancel-shift-booking/index.ts", import.meta.url),
+    "utf8",
+  );
+
+  strictEqual(bookingSource.includes('type: "shift_confirmed"'), false);
+  strictEqual(bookingSource.includes('type: "shift_cancelled"'), false);
+  strictEqual(bookingSource.includes('functions.invoke("confirm-shift-booking"'), false);
+  strictEqual(cancellationSource.includes("candidate_notifications"), false);
+  strictEqual(cancellationSource.includes("push_tokens"), false);
+  strictEqual(cancellationSource.includes("fcm.googleapis.com"), false);
+});

@@ -22,10 +22,10 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Get shift details + client name
+    // Get the assignment and date needed to cancel the app-side offer.
     const { data: shift } = await supabase
       .from("temp_shifts")
-      .select("candidate_id, shift_date, client_id, clients(company_name, display_name)")
+      .select("candidate_id, shift_date")
       .eq("id", shift_id)
       .single();
 
@@ -37,12 +37,6 @@ serve(async (req) => {
 
     const candidateId = shift.candidate_id;
     const shiftDate: string = shift.shift_date;
-    const client = shift.clients as { company_name?: string; display_name?: string | null } | null;
-    const clientName = client?.display_name?.trim() || client?.company_name || "the client";
-
-    const dateLabel = new Date(shiftDate + "T00:00:00").toLocaleDateString("en-GB", {
-      weekday: "long", day: "numeric", month: "long",
-    });
 
     // Cancel the app-side shift_offer if a candidate was assigned
     if (candidateId) {
@@ -67,45 +61,6 @@ serve(async (req) => {
         .update({ status: "cancelled" })
         .eq("shift_id", shift_id)
         .eq("candidate_id", candidateId);
-
-      // Write in-app notification
-      await supabase.from("candidate_notifications").insert({
-        candidate_id: candidateId,
-        type: "shift_cancelled",
-        title: "Shift Cancelled",
-        body: `Your shift on ${dateLabel} at ${clientName} has been cancelled.`,
-        link_to: "/shifts",
-        read: false,
-      });
-
-      // FCM push notification
-      const firebaseKey = Deno.env.get("FIREBASE_SERVER_KEY");
-      if (firebaseKey) {
-        const { data: tokens } = await supabase
-          .from("push_tokens")
-          .select("token")
-          .eq("candidate_id", candidateId);
-
-        if (tokens && tokens.length > 0) {
-          for (const { token } of tokens) {
-            await fetch("https://fcm.googleapis.com/fcm/send", {
-              method: "POST",
-              headers: {
-                "Authorization": `key=${firebaseKey}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                to: token,
-                notification: {
-                  title: "Shift Cancelled",
-                  body: `Your shift on ${dateLabel} at ${clientName} has been cancelled.`,
-                },
-                data: { type: "shift_cancelled", link_to: "/shifts" },
-              }),
-            });
-          }
-        }
-      }
     }
 
     return new Response(JSON.stringify({ success: true }), {
