@@ -18,4 +18,4 @@
 - Resolve candidate-facing client names in the shared database function/RPC projections and `src/lib/client-names.ts` for CRM-sent notifications, preserving response keys for candidate-app compatibility; internal queries continue reading the stored company name.
 
 - Use the shared booking role input and `src/lib/booking-roles.ts` for booking and per-date selections; preserve existing keys and save validated Other text in the existing text field without changing matching logic.
-- Format dashboard and candidate profile activity descriptions with `src/lib/activity-description.ts`; app JSON metadata must become readable text while preserving the recorded event type and each view's wording.
+- Format dashboard, candidate profile and notification-menu activity descriptions with `src/lib/activity-description.ts`; app JSON metadata must become readable text while preserving the recorded event type and each view's wording.

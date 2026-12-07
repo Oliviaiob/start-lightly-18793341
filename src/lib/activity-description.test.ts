@@ -27,6 +27,19 @@ describe("activity metadata formatting", () => {
   it("formats candidate app applications with client, full date and source", () => {
     const description = JSON.stringify({ source: "app", shift_date: "2026-12-05", within_24h: false, client_name: "Little Cubs SEND" });
     assert.equal(formatActivityDescription({ ...activity, description }, "candidate"), "Applied for shift at Little Cubs SEND on 5 Dec 2026 (via app)");
+    assert.equal(formatActivityDescription({ ...activity, description }, "notification"), "Applied for shift at Little Cubs SEND on 5 Dec 2026 (via app)");
+  });
+
+  it("keeps notification cancellation wording unchanged", () => {
+    const description = JSON.stringify({ candidate_name: "Test Candidate", shift_date: "2026-12-05", client_name: "Little Cubs SEND", source: "app" });
+    assert.equal(formatActivityDescription({ ...activity, activity_type: "candidate_cancellation", description }, "notification"), "Test Candidate has cancelled their confirmed shift on Sat, 5 Dec at Little Cubs SEND.");
+  });
+
+  it("preserves notification plain text and missing-description fallback", () => {
+    assert.equal(formatActivityDescription({ ...activity, description: "Existing recruiter activity" }, "notification"), "Existing recruiter activity");
+    assert.equal(formatActivityDescription(activity, "notification"), "candidate_application booking");
+    const result = formatActivityDescription({ ...activity, description: '{"client_name":' }, "notification");
+    assert.equal(result, "candidate_application booking");
   });
 
   it("preserves candidate event types and only marks app activity as via app", () => {
