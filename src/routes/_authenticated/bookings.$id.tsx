@@ -1,6 +1,7 @@
 import { brandHead } from "@/lib/brand";
 import { candidateClientName } from "@/lib/client-names";
 import { normalizeRoleTitle } from "@/lib/booking-role-title";
+import { formatBookingLocation } from "@/lib/booking-location";
 import { hasCandidateResponded, shiftApplicationLabel } from "@/lib/shift-applications";
 import {
   buildShiftRejectedMessage,
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_authenticated/bookings/$id")({
 type Booking = {
   id: string; client_id: string | null; client_name: string | null;
   candidate_client_name: string | null;
-  branch_id: string | null; branch_name: string | null;
+  branch_id: string | null; branch_name: string | null; location: string | null;
   qualification_required: string | null; role_title: string | null; notes: string | null; status: string;
   created_by_name: string | null;
 };
@@ -464,7 +465,7 @@ function Page() {
 
   const loadAll = async () => {
     const [bRes, sRes, slRes, soRes, invRes, actLogRes] = await Promise.all([
-      supabase.from("bookings").select(`id,client_id,branch_id,qualification_required,role_title,notes,status,clients(company_name,display_name),client_branches(branch_name),profiles!created_by(first_name,last_name)`).eq("id", id).maybeSingle(),
+      supabase.from("bookings").select(`id,client_id,branch_id,qualification_required,role_title,notes,status,clients(company_name,display_name,client_branches(id)),client_branches(branch_name,postcode),profiles!created_by(first_name,last_name)`).eq("id", id).maybeSingle(),
       supabase.from("temp_shifts").select(`id,shift_date,shift_type,start_time,end_time,qualification_required,status,shift_status,candidate_id,rate_per_hour,charge_rate,total_hours,notes,candidates(first_name,last_name,phone)`).eq("booking_id", id).order("shift_date"),
       supabase.from("shift_shortlist").select(`id,shift_id,candidate_id,status,source,booking_id,candidates(first_name,last_name,phone,qualification_level,has_dbs)`).eq("booking_id", id),
       supabase.from("shift_offers").select("candidate_id,temp_shift_id,shift_date,source,status,candidates(first_name,last_name,phone,qualification_level,has_dbs)").eq("booking_group_id", id).not("status", "in", '("withdrawn","cancelled")'),
@@ -478,6 +479,11 @@ function Page() {
       id: b.id, client_id: b.client_id, client_name: b.clients?.company_name ?? null,
       candidate_client_name: candidateClientName(b.clients),
       branch_id: b.branch_id, branch_name: b.client_branches?.branch_name ?? null,
+      location: formatBookingLocation(
+        b.client_branches?.branch_name ?? null,
+        b.client_branches?.postcode ?? null,
+        b.clients?.client_branches?.length ?? 0,
+      ),
       qualification_required: b.qualification_required, role_title: b.role_title ?? null, notes: b.notes,
       status: b.status ?? "active",
       created_by_name: b.profiles ? `${b.profiles.first_name ?? ""} ${b.profiles.last_name ?? ""}`.trim() : null,
@@ -842,7 +848,7 @@ function Page() {
             <div>
               <h1 className="text-xl font-bold">{booking.client_name ?? "Unknown client"}</h1>
               <div className="flex items-center gap-2 text-sm text-muted-foreground mt-0.5 flex-wrap">
-                {booking.branch_name && <span>{booking.branch_name}</span>}
+                {booking.location && <span>{booking.location}</span>}
                 {booking.role_title && <><span>·</span><span className="font-medium text-foreground">{booking.role_title}</span></>}
                 {booking.qualification_required && <><span>·</span><span>{fmtQual(booking.qualification_required)}</span></>}
                 <span>·</span>
@@ -921,7 +927,10 @@ function Page() {
                   const rowStatus = deriveShiftRowStatus(s, pendingCount);
                   return (
                     <tr key={s.id} className="border-b last:border-0 hover:bg-muted/10 transition-colors">
-                      <td className="py-3 px-4 text-sm font-medium whitespace-nowrap">{fmtDate(s.shift_date)}</td>
+                      <td className="py-3 px-4 text-sm font-medium whitespace-nowrap">
+                        <div>{fmtDate(s.shift_date)}</div>
+                        {booking.location && <div className="text-xs font-normal text-muted-foreground">{booking.location}</div>}
+                      </td>
                       <td className="py-3 px-3 text-sm text-muted-foreground whitespace-nowrap">
                         {s.start_time && s.end_time
                           ? `${fmtTime(s.start_time)}–${fmtTime(s.end_time)}${hours ? ` (${hours}h)` : ""}`
