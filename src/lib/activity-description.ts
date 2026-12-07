@@ -9,8 +9,10 @@ function text(value: unknown): string {
 }
 
 /** Activity descriptions can be plain text or JSON metadata from the app. */
-export function formatActivityDescription(activity: ActivityDescription): string {
-  const fallback = `${(activity.activity_type || "Updated").replace(/_/g, " ")} ${activity.entity_type || ""}`.trim();
+export function formatActivityDescription(activity: ActivityDescription, context: "dashboard" | "candidate" = "dashboard"): string {
+  const fallback = context === "candidate"
+    ? activity.activity_type || "Activity"
+    : `${(activity.activity_type || "Updated").replace(/_/g, " ")} ${activity.entity_type || ""}`.trim();
   if (!activity.description) return fallback;
   let metadata: unknown;
   try {
@@ -25,7 +27,7 @@ export function formatActivityDescription(activity: ActivityDescription): string
   const rawDate = text(data["shift_date"]);
   const date = rawDate ? new Date(rawDate) : null;
   const when = date && Number.isFinite(date.getTime())
-    ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+    ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(context === "candidate" ? { year: "numeric" } as const : {}), timeZone: "UTC" })
     : "";
   const type = activity.activity_type || "";
   const action = /cancel/i.test(type) ? "cancelled a shift"
@@ -34,5 +36,9 @@ export function formatActivityDescription(activity: ActivityDescription): string
     : /declin|reject/i.test(type) ? "declined a shift"
     : "";
   if (!action) return text(data["message"]) || text(data["summary"]) || fallback;
+  if (context === "candidate") {
+    const candidateAction = action.replace("a shift", "shift");
+    return `${candidateAction.charAt(0).toUpperCase()}${candidateAction.slice(1)}${client ? ` at ${client}` : ""}${when ? ` on ${when}` : ""}${data["source"] === "app" ? " (via app)" : ""}`;
+  }
   return `${name} ${action}${client ? ` at ${client}` : ""}${when ? ` on ${when}` : ""}.`;
 }

@@ -21,6 +21,18 @@ describe("activity metadata formatting", () => {
   it("preserves existing plain-text descriptions", () => {
     const description = "Existing recruiter activity";
     assert.equal(formatActivityDescription({ ...activity, description }), description);
+    assert.equal(formatActivityDescription({ ...activity, description }, "candidate"), description);
+  });
+
+  it("formats candidate app applications with client, full date and source", () => {
+    const description = JSON.stringify({ source: "app", shift_date: "2026-12-05", within_24h: false, client_name: "Little Cubs SEND" });
+    assert.equal(formatActivityDescription({ ...activity, description }, "candidate"), "Applied for shift at Little Cubs SEND on 5 Dec 2026 (via app)");
+  });
+
+  it("preserves candidate event types and only marks app activity as via app", () => {
+    const description = JSON.stringify({ source: "crm", shift_date: "2026-12-05", client_name: "Little Cubs SEND" });
+    assert.equal(formatActivityDescription({ ...activity, activity_type: "candidate_cancellation", description }, "candidate"), "Cancelled shift at Little Cubs SEND on 5 Dec 2026");
+    assert.equal(formatActivityDescription({ ...activity, description: null }, "candidate"), "candidate_application");
   });
 
   it("handles incomplete and malformed metadata without leaking JSON or invalid dates", () => {

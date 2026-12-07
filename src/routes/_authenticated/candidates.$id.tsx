@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { formatActivityDescription } from "@/lib/activity-description";
 import { fieldsOfWorkLabel } from "@/lib/fields-of-work";
 import { getResubmittedDocumentTypes } from "@/lib/resubmitted-documents";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -1024,7 +1025,7 @@ function Page() {
                     <ActivityIcon type={a.activity_type} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm truncate">{a.description || a.activity_type || "Activity"}</div>
+                    <div className="text-sm truncate">{formatActivityDescription({ ...a, entity_type: null }, "candidate")}</div>
                     <div className="text-[10px] text-muted-foreground">
                       {relTime(a.created_at)} · By {nameOf(a.actor)}
                     </div>
