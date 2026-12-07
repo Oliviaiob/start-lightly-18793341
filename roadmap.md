@@ -25,4 +25,4 @@
 - [x] Clear all app code errors (18 link/route typing errors) — typecheck clean, build OK.
 - [ ] Get Olivia signed in. Blocked: the app's login system cannot send email (no sender domain configured), so a password-reset link can't be delivered. She needs to set a new password in her Supabase dashboard (Authentication → Users → olivia@iobranding.co.uk), or configure an email sender so the in-app reset works.
 
-- [ ] Add candidate_first_name and candidate_last_name to the reference code lookup reply so the referee form shows the candidate's name. The user supplied the complete current receive-reference source, but the project editor blocks creating supabase/functions/receive-reference/index.ts because this TanStack project does not permit new local Edge Function paths; the live function has not been changed.
+- [x] Add candidate_first_name and candidate_last_name to the reference code lookup reply so the referee form shows the candidate's name. The project editor blocks creating supabase/functions/receive-reference/index.ts, so the owner applied the change in the Supabase dashboard; a live lookup now returns both names and a wrong referee name is still rejected.
