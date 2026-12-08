@@ -159,7 +159,7 @@ Deno.serve(async (req) => {
         email:            au.email ?? "",
         first_name:       firstName,
         last_name:        lastName,
-        display_name:     p.display_name ?? `${firstName} ${lastName}`.trim() || au.email,
+        display_name:     p.display_name ?? (`${firstName} ${lastName}`.trim() || au.email),
         profile_role:     p.role ?? "candidate",
         display_role:     displayRole,
         user_roles:       roles,
