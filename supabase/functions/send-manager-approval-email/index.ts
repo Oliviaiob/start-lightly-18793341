@@ -1,57 +1,48 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { identify, deny } from "./auth.ts";
+import { deliver } from "./deliver.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+
+  // CRM staff or internal callers only.
+  const caller = await identify(req);
+  if (!caller) return deny(401, "Unauthorized");
+  if (caller.kind === "user" && !caller.isStaff) return deny(403, "Forbidden");
+
   try {
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { submission_id } = await req.json();
-    if (!submission_id) return new Response(JSON.stringify({ error: "submission_id required" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+    if (!submission_id) return json({ error: "submission_id required" }, 400);
 
-    // Fetch submission + candidate + client
+    // clients has company_name / display_name (not "name"): the old lookup failed for every timesheet.
     const { data: sub, error: subErr } = await supabase
       .from("timesheet_submissions")
-      .select("*, candidates(first_name, last_name), clients(name, contact_email, contact_name)")
+      .select("*, candidates(first_name, last_name), clients(company_name, display_name, contact_email, contact_name)")
       .eq("id", submission_id)
       .single();
-    if (subErr || !sub) return new Response(JSON.stringify({ error: "Submission not found" }), { status: 404, headers: { ...cors, "Content-Type": "application/json" } });
+    if (subErr || !sub) return json({ error: "Submission not found" }, 404);
+    const clientName = sub.clients?.display_name?.trim() || sub.clients?.company_name || "";
 
-    // Refresh token + set expiry
     const token = sub.manager_approval_token ?? crypto.randomUUID();
     const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const managerEmail = sub.manager_email ?? sub.clients?.contact_email;
-    if (!managerEmail) return new Response(JSON.stringify({ error: "No manager email on record" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
-
-    await supabase.from("timesheet_submissions").update({
-      manager_approval_token: token,
-      manager_approval_token_expires_at: expires,
-      manager_email: managerEmail,
-      status: "awaiting_manager",
-      approval_method: "email_link",
-      updated_at: new Date().toISOString(),
-    }).eq("id", submission_id);
-
-    // Log
-    await supabase.from("timesheet_status_log").insert({
-      submission_id, previous_status: sub.status, new_status: "awaiting_manager",
-      changed_by: "crm_staff", note: `Approval email sent to ${managerEmail}`,
-    });
+    if (!managerEmail) return json({ error: "No manager email on record" }, 400);
 
     const candidateName = `${sub.candidates?.first_name ?? ""} ${sub.candidates?.last_name ?? ""}`.trim();
     const weekLabel = new Date(sub.week_ending).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-    const approvalUrl = `https://app.burrostaffing.co.uk/timesheet-approval/${token}`;
+    const approvalUrl = `https://crm.burrostaffing.co.uk/timesheet-approval/${token}`;
 
-    // Shift count
     const { count } = await supabase.from("timesheet_submission_shifts").select("id", { count: "exact", head: true }).eq("submission_id", submission_id);
-
-    // Send email via Resend
-    const resendKey = Deno.env.get("RESEND_API_KEY");
-    if (!resendKey) return new Response(JSON.stringify({ error: "RESEND_API_KEY not set" }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
 
     const emailHtml = `
 <!DOCTYPE html><html><body style="font-family:sans-serif;background:#F5F4F7;margin:0;padding:0;">
@@ -67,7 +58,7 @@ serve(async (req) => {
     </p>
     <div style="background:#F5F4F7;border-radius:12px;padding:20px;margin-bottom:24px;">
       <table style="width:100%;font-size:13px;border-collapse:collapse;">
-        <tr><td style="color:#6B6880;padding:4px 0;">Setting</td><td style="color:#111D2E;font-weight:500;text-align:right;">${sub.clients?.name}</td></tr>
+        <tr><td style="color:#6B6880;padding:4px 0;">Setting</td><td style="color:#111D2E;font-weight:500;text-align:right;">${clientName}</td></tr>
         <tr><td style="color:#6B6880;padding:4px 0;">Role</td><td style="color:#111D2E;font-weight:500;text-align:right;">${sub.role ?? "—"}</td></tr>
         <tr><td style="color:#6B6880;padding:4px 0;">Week ending</td><td style="color:#111D2E;font-weight:500;text-align:right;">${weekLabel}</td></tr>
         <tr><td style="color:#6B6880;padding:4px 0;">Booking ref</td><td style="color:#111D2E;font-weight:500;font-family:monospace;text-align:right;">${sub.booking_reference ?? "—"}</td></tr>
@@ -88,19 +79,38 @@ serve(async (req) => {
 </div>
 </body></html>`;
 
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: "Burro Staffing <noreply@burrostaffing.co.uk>",
-        to: [managerEmail],
-        subject: `Timesheet approval request — ${candidateName} · Week ending ${weekLabel}`,
-        html: emailHtml,
-      }),
+    // Exempt from approval (decided by Olivia). Testing-mode gate + standard hours window via deliver().
+    const result = await deliver(supabase, {
+      source: "send-manager-approval-email",
+      channel: "email",
+      to: managerEmail,
+      subject: `Timesheet approval request — ${candidateName} · Week ending ${weekLabel}`,
+      html: emailHtml,
+      windowKind: "standard",
     });
 
-    return new Response(JSON.stringify({ ok: true, sent_to: managerEmail }), { status: 200, headers: { ...cors, "Content-Type": "application/json" } });
+    if (result.status === "failed") return json({ error: `Email not sent: ${result.detail ?? "unknown error"}` }, 502);
+    if (result.status !== "sent") {
+      // Nothing changed on the submission: it stays as it was and can be re-sent later.
+      return json({ ok: false, delivered: false, blocked: result.status, message: result.detail }, 200);
+    }
+
+    await supabase.from("timesheet_submissions").update({
+      manager_approval_token: token,
+      manager_approval_token_expires_at: expires,
+      manager_email: managerEmail,
+      status: "awaiting_manager",
+      approval_method: "email_link",
+      updated_at: new Date().toISOString(),
+    }).eq("id", submission_id);
+
+    await supabase.from("timesheet_status_log").insert({
+      submission_id, previous_status: sub.status, new_status: "awaiting_manager",
+      changed_by: "crm_staff", note: `Approval email sent to ${managerEmail}`,
+    });
+
+    return json({ ok: true, sent_to: managerEmail });
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
+    return json({ error: String(err) }, 500);
   }
 });

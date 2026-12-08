@@ -1,75 +1,76 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// send-message is QUEUE-ONLY. It never sends. Non-internal messages go into the outbox as
+// pending_approval; only release-outbox sends them, after Olivia approves.
+import { adminClient, identify, deny, corsHeaders } from "./auth.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+const CHANNEL_MAP: Record<string, string> = {
+  whatsapp: "whatsapp",
+  sms: "sms",
+  email: "email",
+  app: "in_app",
+  in_app: "in_app",
 };
 
-const TWILIO_ACCOUNT_SID = Deno.env.get("TWILIO_ACCOUNT_SID");
-const TWILIO_AUTH_TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN");
-const TWILIO_WHATSAPP_FROM = Deno.env.get("TWILIO_WHATSAPP_FROM") ?? "whatsapp:+14155238886"; // Twilio sandbox default
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
+  // Signed-in CRM staff or internal callers only.
+  const caller = await identify(req);
+  if (!caller) return deny(401, "Unauthorized");
+  if (caller.kind === "user" && !caller.isStaff) return deny(403, "Forbidden");
+
   try {
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-
+    const admin = adminClient();
     const { candidate_id, recruiter_id, content, channel, candidate_phone } = await req.json();
+    const ch = String(channel ?? "internal");
 
-    let whatsapp_message_sid: string | null = null;
-    let status = "sent";
-
-    // Send via WhatsApp if requested and Twilio is configured
-    if (channel === "whatsapp" && TWILIO_ACCOUNT_SID && TWILIO_AUTH_TOKEN && candidate_phone) {
-      const toNumber = candidate_phone.startsWith("whatsapp:") ? candidate_phone : `whatsapp:${candidate_phone}`;
-      const twilioRes = await fetch(
-        `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-            Authorization: `Basic ${btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`)}`,
-          },
-          body: new URLSearchParams({
-            From: TWILIO_WHATSAPP_FROM,
-            To: toNumber,
-            Body: content,
-          }),
-        }
-      );
-      const twilioData = await twilioRes.json();
-      if (twilioData.sid) {
-        whatsapp_message_sid = twilioData.sid;
-      } else {
-        status = "failed";
-        console.error("Twilio error:", twilioData);
-      }
+    // Internal notes are never delivered to anyone, so they can be stored directly.
+    if (ch === "internal") {
+      const { data, error } = await admin.from("messages").insert({
+        candidate_id, recruiter_id, content, direction: "outbound", channel: "internal", status: "sent",
+      }).select().single();
+      if (error) throw error;
+      return json({ message: data });
     }
 
-    // Store message in DB
-    const { data, error } = await supabase.from("messages").insert({
-      candidate_id,
-      recruiter_id,
-      content,
-      direction: "outbound",
-      channel: channel ?? "internal",
-      status,
-      whatsapp_message_sid,
-    }).select().single();
+    const outboxChannel = CHANNEL_MAP[ch];
+    if (!outboxChannel) return json({ error: `Unsupported channel: ${ch}` }, 400);
+    if (!candidate_id || !String(content ?? "").trim()) return json({ error: "candidate_id and content are required" }, 400);
 
-    if (error) throw error;
+    // Who wrote it (for the audit trail)
+    let createdBy = "system";
+    if (caller.kind === "user") {
+      const { data: p } = await admin.from("profiles").select("first_name").eq("id", caller.userId).maybeSingle();
+      createdBy = String(p?.first_name ?? "crm").toLowerCase();
+    }
 
-    return new Response(JSON.stringify({ message: data }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    const { data: row, error: obErr } = await admin.from("outbox").insert({
+      created_by: createdBy,
+      entity_type: "candidate",
+      entity_id: candidate_id,
+      item_type: "candidate_message",
+      channel: outboxChannel,
+      recipient_type: "candidate",
+      recipient_id: candidate_id,
+      recipient_label: candidate_phone ?? "candidate",
+      subject: outboxChannel === "email" ? "A message from Burro Staffing" : null,
+      body: String(content),
+      level: 2,
+      status: "pending_approval",
+    }).select("id, status").single();
+    if (obErr) throw obErr;
+
+    return json({
+      queued: true,
+      outbox_id: row.id,
+      message: {
+        id: row.id, candidate_id, recruiter_id: recruiter_id ?? null, content: String(content),
+        direction: "outbound", channel: ch, status: "pending_approval",
+      },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json({ error: String(err) }, 500);
   }
 });
