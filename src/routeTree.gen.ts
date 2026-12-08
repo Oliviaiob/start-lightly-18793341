@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as ApplyRouteImport } from './routes/apply'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -28,10 +27,6 @@ import { Route as AuthenticatedSammieRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedTempsRouteImport } from './routes/_authenticated/temps'
 import { Route as AuthenticatedTimesheetsRouteImport } from './routes/_authenticated/timesheets'
-import { Route as ApplyIndexRouteImport } from './routes/apply.index'
-import { Route as ApplyRefRouteImport } from './routes/apply.$ref'
-import { Route as ReferenceTokenRouteImport } from './routes/reference.$token'
-import { Route as TimesheetApprovalTokenRouteImport } from './routes/timesheet-approval.$token'
 import { Route as AuthenticatedBookingsIndexRouteImport } from './routes/_authenticated/bookings.index'
 import { Route as AuthenticatedBookingsIdRouteImport } from './routes/_authenticated/bookings.$id'
 import { Route as AuthenticatedCandidatesIndexRouteImport } from './routes/_authenticated/candidates.index'
@@ -51,11 +46,6 @@ import { Route as AuthenticatedTimesheetsIdRouteImport } from './routes/_authent
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApplyRoute = ApplyRouteImport.update({
-  id: '/apply',
-  path: '/apply',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -143,26 +133,6 @@ const AuthenticatedTimesheetsRoute = AuthenticatedTimesheetsRouteImport.update({
   id: '/timesheets',
   path: '/timesheets',
   getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const ApplyIndexRoute = ApplyIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => ApplyRoute,
-} as any)
-const ApplyRefRoute = ApplyRefRouteImport.update({
-  id: '/$ref',
-  path: '/$ref',
-  getParentRoute: () => ApplyRoute,
-} as any)
-const ReferenceTokenRoute = ReferenceTokenRouteImport.update({
-  id: '/reference/$token',
-  path: '/reference/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TimesheetApprovalTokenRoute = TimesheetApprovalTokenRouteImport.update({
-  id: '/timesheet-approval/$token',
-  path: '/timesheet-approval/$token',
-  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedBookingsIndexRoute =
   AuthenticatedBookingsIndexRouteImport.update({
@@ -259,7 +229,6 @@ const AuthenticatedTimesheetsIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
-  '/apply': typeof ApplyRouteWithChildren
   '/auth': typeof AuthRoute
   '/account': typeof AuthenticatedAccountRoute
   '/applications': typeof AuthenticatedApplicationsRoute
@@ -276,10 +245,6 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/temps': typeof AuthenticatedTempsRoute
   '/timesheets': typeof AuthenticatedTimesheetsRouteWithChildren
-  '/apply/$ref': typeof ApplyRefRoute
-  '/reference/$token': typeof ReferenceTokenRoute
-  '/timesheet-approval/$token': typeof TimesheetApprovalTokenRoute
-  '/apply/': typeof ApplyIndexRoute
   '/bookings/$id': typeof AuthenticatedBookingsIdRoute
   '/candidates/$id': typeof AuthenticatedCandidatesIdRoute
   '/candidates/new': typeof AuthenticatedCandidatesNewRoute
@@ -307,11 +272,7 @@ export interface FileRoutesByTo {
   '/placements': typeof AuthenticatedPlacementsRoute
   '/sammie': typeof AuthenticatedSammieRoute
   '/temps': typeof AuthenticatedTempsRoute
-  '/apply/$ref': typeof ApplyRefRoute
-  '/reference/$token': typeof ReferenceTokenRoute
-  '/timesheet-approval/$token': typeof TimesheetApprovalTokenRoute
   '/': typeof AuthenticatedIndexRoute
-  '/apply': typeof ApplyIndexRoute
   '/bookings/$id': typeof AuthenticatedBookingsIdRoute
   '/candidates/$id': typeof AuthenticatedCandidatesIdRoute
   '/candidates/new': typeof AuthenticatedCandidatesNewRoute
@@ -332,7 +293,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/apply': typeof ApplyRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/applications': typeof AuthenticatedApplicationsRoute
@@ -349,11 +309,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRouteWithChildren
   '/_authenticated/temps': typeof AuthenticatedTempsRoute
   '/_authenticated/timesheets': typeof AuthenticatedTimesheetsRouteWithChildren
-  '/apply/$ref': typeof ApplyRefRoute
-  '/reference/$token': typeof ReferenceTokenRoute
-  '/timesheet-approval/$token': typeof TimesheetApprovalTokenRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
-  '/apply/': typeof ApplyIndexRoute
   '/_authenticated/bookings/$id': typeof AuthenticatedBookingsIdRoute
   '/_authenticated/candidates/$id': typeof AuthenticatedCandidatesIdRoute
   '/_authenticated/candidates/new': typeof AuthenticatedCandidatesNewRoute
@@ -375,7 +331,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/apply'
     | '/auth'
     | '/account'
     | '/applications'
@@ -392,10 +347,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/temps'
     | '/timesheets'
-    | '/apply/$ref'
-    | '/reference/$token'
-    | '/timesheet-approval/$token'
-    | '/apply/'
     | '/bookings/$id'
     | '/candidates/$id'
     | '/candidates/new'
@@ -423,11 +374,7 @@ export interface FileRouteTypes {
     | '/placements'
     | '/sammie'
     | '/temps'
-    | '/apply/$ref'
-    | '/reference/$token'
-    | '/timesheet-approval/$token'
     | '/'
-    | '/apply'
     | '/bookings/$id'
     | '/candidates/$id'
     | '/candidates/new'
@@ -447,7 +394,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_authenticated'
-    | '/apply'
     | '/auth'
     | '/_authenticated/account'
     | '/_authenticated/applications'
@@ -464,11 +410,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/temps'
     | '/_authenticated/timesheets'
-    | '/apply/$ref'
-    | '/reference/$token'
-    | '/timesheet-approval/$token'
     | '/_authenticated/'
-    | '/apply/'
     | '/_authenticated/bookings/$id'
     | '/_authenticated/candidates/$id'
     | '/_authenticated/candidates/new'
@@ -489,10 +431,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  ApplyRoute: typeof ApplyRouteWithChildren
   AuthRoute: typeof AuthRoute
-  ReferenceTokenRoute: typeof ReferenceTokenRoute
-  TimesheetApprovalTokenRoute: typeof TimesheetApprovalTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -502,13 +441,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/apply': {
-      id: '/apply'
-      path: '/apply'
-      fullPath: '/apply'
-      preLoaderRoute: typeof ApplyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -629,34 +561,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/timesheets'
       preLoaderRoute: typeof AuthenticatedTimesheetsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/apply/': {
-      id: '/apply/'
-      path: '/'
-      fullPath: '/apply/'
-      preLoaderRoute: typeof ApplyIndexRouteImport
-      parentRoute: typeof ApplyRoute
-    }
-    '/apply/$ref': {
-      id: '/apply/$ref'
-      path: '/$ref'
-      fullPath: '/apply/$ref'
-      preLoaderRoute: typeof ApplyRefRouteImport
-      parentRoute: typeof ApplyRoute
-    }
-    '/reference/$token': {
-      id: '/reference/$token'
-      path: '/reference/$token'
-      fullPath: '/reference/$token'
-      preLoaderRoute: typeof ReferenceTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/timesheet-approval/$token': {
-      id: '/timesheet-approval/$token'
-      path: '/timesheet-approval/$token'
-      fullPath: '/timesheet-approval/$token'
-      preLoaderRoute: typeof TimesheetApprovalTokenRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/bookings/': {
       id: '/_authenticated/bookings/'
@@ -922,24 +826,9 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-interface ApplyRouteChildren {
-  ApplyRefRoute: typeof ApplyRefRoute
-  ApplyIndexRoute: typeof ApplyIndexRoute
-}
-
-const ApplyRouteChildren: ApplyRouteChildren = {
-  ApplyRefRoute: ApplyRefRoute,
-  ApplyIndexRoute: ApplyIndexRoute,
-}
-
-const ApplyRouteWithChildren = ApplyRoute._addFileChildren(ApplyRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  ApplyRoute: ApplyRouteWithChildren,
   AuthRoute: AuthRoute,
-  ReferenceTokenRoute: ReferenceTokenRoute,
-  TimesheetApprovalTokenRoute: TimesheetApprovalTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

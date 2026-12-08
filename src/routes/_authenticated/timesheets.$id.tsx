@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { latestManagerRejection } from "@/lib/timesheet-manager-rejection";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -35,6 +36,7 @@ const STATUS_CONFIG: Record<string, { label: string; colour: string }> = {
   in_progress:       { label: "Not Complete",      colour: "bg-slate-100 text-slate-600" },
   ready_to_review:   { label: "Ready to review",   colour: "bg-orange-50 text-orange-700" },
   awaiting_manager:  { label: "Awaiting Manager",  colour: "bg-amber-50 text-amber-700" },
+  manager_rejected:  { label: "Rejected by manager", colour: "bg-destructive/10 text-destructive" },
   submitted_to_soar: { label: "Submitted to Burro Staffing", colour: "bg-purple-50 text-purple-700" },
   approved:          { label: "Approved",           colour: "bg-teal-50 text-teal-700" },
   paid:              { label: "Paid",               colour: "bg-green-50 text-green-700" },
@@ -231,6 +233,15 @@ export default function TimesheetDetailPage() {
               {sub.clients?.company_name} · {sub.role} · Week ending {weekLabel}
             </p>
             {sub.booking_reference && <p className="text-xs font-mono text-muted-foreground mt-1">{sub.booking_reference}</p>}
+            {sub.status === "manager_rejected" && (() => {
+              const rejection = latestManagerRejection(log);
+              return rejection ? (
+                <div className="text-sm text-destructive mt-2">
+                  <p>Manager: {rejection.managerName}</p>
+                  <p className="whitespace-pre-wrap">Reason: {rejection.reason}</p>
+                </div>
+              ) : null;
+            })()}
           </div>
           <div className="flex flex-col items-end gap-2">
             {sub.total_submitted_hours && (

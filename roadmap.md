@@ -29,3 +29,6 @@
 
 - [x] Add administrator candidate archive/restore controls and an Archived candidates view; exclude archived profiles from normal discovery while preserving linked history.
 - [x] Verify archive visibility and confirmation with simulated browser records, archive value/validation tests and clean preview checks. Live archive/restore writes could not be exercised because this user-managed sign-in cannot supply a test session.
+
+- [x] Remove the five retired public routes; generated routes updated. Remaining CRM pages stay under the unchanged staff gate. Anonymous redirects and retired-page 404s passed browser checks.
+- [x] Display manager_rejected in red and show latest logged manager/reason on timesheet detail. Three parsing tests, simulated staff/non-staff browser checks and preview build checks passed; no Supabase files, backend functions or database data were changed.
