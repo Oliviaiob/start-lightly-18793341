@@ -4299,6 +4299,10 @@ export type Database = {
         Returns: Json
       }
       is_human_admin: { Args: { p_uid?: string }; Returns: boolean }
+      is_owner_alert: {
+        Args: { p_item_type: string; p_label: string; p_recipient_type: string }
+        Returns: boolean
+      }
       testing_mode_on: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
