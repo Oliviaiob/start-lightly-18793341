@@ -252,6 +252,25 @@ export type Database = {
           },
         ]
       }
+      bank_holidays: {
+        Row: {
+          created_at: string
+          holiday_date: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          holiday_date: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          holiday_date?: string
+          name?: string
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           branch_id: string | null
@@ -1731,6 +1750,46 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_log: {
+        Row: {
+          body_preview: string | null
+          channel: string
+          created_at: string
+          detail: Json | null
+          id: number
+          outbox_id: string | null
+          recipient: string | null
+          result: string
+          source: string
+          subject: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body_preview?: string | null
+          channel: string
+          created_at?: string
+          detail?: Json | null
+          id?: number
+          outbox_id?: string | null
+          recipient?: string | null
+          result: string
+          source: string
+          subject?: string | null
+        }
+        Update: {
+          body_preview?: string | null
+          channel?: string
+          created_at?: string
+          detail?: Json | null
+          id?: number
+          outbox_id?: string | null
+          recipient?: string | null
+          result?: string
+          source?: string
+          subject?: string | null
+        }
+        Relationships: []
+      }
       email_templates: {
         Row: {
           body_html: string | null
@@ -1759,6 +1818,28 @@ export type Database = {
           name?: string | null
           subject?: string | null
           type?: string | null
+        }
+        Relationships: []
+      }
+      exempt_message_types: {
+        Row: {
+          created_at: string
+          description: string | null
+          item_type: string
+          recipient_type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          item_type: string
+          recipient_type?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          item_type?: string
+          recipient_type?: string | null
         }
         Relationships: []
       }
@@ -2202,6 +2283,7 @@ export type Database = {
           created_at: string
           direction: string
           id: string
+          outbox_id: string | null
           raw_email_id: string | null
           recruiter_id: string | null
           status: string
@@ -2216,6 +2298,7 @@ export type Database = {
           created_at?: string
           direction: string
           id?: string
+          outbox_id?: string | null
           raw_email_id?: string | null
           recruiter_id?: string | null
           status?: string
@@ -2229,6 +2312,7 @@ export type Database = {
           created_at?: string
           direction?: string
           id?: string
+          outbox_id?: string | null
           raw_email_id?: string | null
           recruiter_id?: string | null
           status?: string
@@ -2250,6 +2334,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "messages_outbox_id_fkey"
+            columns: ["outbox_id"]
+            isOneToOne: false
+            referencedRelation: "outbox"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "messages_recruiter_id_fkey"
             columns: ["recruiter_id"]
             isOneToOne: false
@@ -2260,15 +2351,22 @@ export type Database = {
       }
       outbox: {
         Row: {
+          approval_basis: string | null
+          approved_hash: string | null
           body: string
           channel: string | null
+          claimed_at: string | null
           created_at: string
           created_by: string
+          delivery_ref: string | null
           entity_id: string | null
           entity_type: string | null
+          failure_count: number
+          hours_window: string
           id: string
           impact_category: string | null
           item_type: string
+          last_error: string | null
           level: number
           recipient_id: string | null
           recipient_label: string | null
@@ -2276,6 +2374,8 @@ export type Database = {
           review_notes: string | null
           reviewed_at: string | null
           reviewed_by: string | null
+          send_after: string | null
+          send_now: boolean
           sent_at: string | null
           status: string
           subject: string | null
@@ -2283,15 +2383,22 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          approval_basis?: string | null
+          approved_hash?: string | null
           body: string
           channel?: string | null
+          claimed_at?: string | null
           created_at?: string
           created_by: string
+          delivery_ref?: string | null
           entity_id?: string | null
           entity_type?: string | null
+          failure_count?: number
+          hours_window?: string
           id?: string
           impact_category?: string | null
           item_type: string
+          last_error?: string | null
           level: number
           recipient_id?: string | null
           recipient_label?: string | null
@@ -2299,21 +2406,30 @@ export type Database = {
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          send_after?: string | null
+          send_now?: boolean
           sent_at?: string | null
           status?: string
           subject?: string | null
           updated_at?: string
         }
         Update: {
+          approval_basis?: string | null
+          approved_hash?: string | null
           body?: string
           channel?: string | null
+          claimed_at?: string | null
           created_at?: string
           created_by?: string
+          delivery_ref?: string | null
           entity_id?: string | null
           entity_type?: string | null
+          failure_count?: number
+          hours_window?: string
           id?: string
           impact_category?: string | null
           item_type?: string
+          last_error?: string | null
           level?: number
           recipient_id?: string | null
           recipient_label?: string | null
@@ -2321,6 +2437,8 @@ export type Database = {
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          send_after?: string | null
+          send_now?: boolean
           sent_at?: string | null
           status?: string
           subject?: string | null
@@ -2527,6 +2645,40 @@ export type Database = {
         }
         Relationships: []
       }
+      push_queue: {
+        Row: {
+          body: string | null
+          candidate_id: string
+          created_at: string
+          id: string
+          link_to: string | null
+          released_at: string | null
+          status: string
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          candidate_id: string
+          created_at?: string
+          id?: string
+          link_to?: string | null
+          released_at?: string | null
+          status?: string
+          title?: string | null
+        }
+        Update: {
+          body?: string | null
+          candidate_id?: string
+          created_at?: string
+          id?: string
+          link_to?: string | null
+          released_at?: string | null
+          status?: string
+          title?: string | null
+        }
+        Relationships: []
+      }
       push_tokens: {
         Row: {
           candidate_id: string
@@ -2602,6 +2754,51 @@ export type Database = {
           },
           {
             foreignKeyName: "reference_activity_log_reference_id_fkey"
+            columns: ["reference_id"]
+            isOneToOne: false
+            referencedRelation: "references"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reference_send_queue: {
+        Row: {
+          attempts: number
+          created_at: string
+          id: string
+          kind: string
+          last_error: string | null
+          new_email: string | null
+          reference_id: string
+          released_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          kind: string
+          last_error?: string | null
+          new_email?: string | null
+          reference_id: string
+          released_at?: string | null
+          status?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          last_error?: string | null
+          new_email?: string | null
+          reference_id?: string
+          released_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reference_send_queue_reference_id_fkey"
             columns: ["reference_id"]
             isOneToOne: false
             referencedRelation: "references"
@@ -3257,6 +3454,56 @@ export type Database = {
           },
         ]
       }
+      system_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: NonNullable<Json>
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      system_settings_audit: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: number
+          key: string
+          new_value: Json | null
+          old_value: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: number
+          key: string
+          new_value?: Json | null
+          old_value?: Json | null
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: number
+          key?: string
+          new_value?: Json | null
+          old_value?: Json | null
+        }
+        Relationships: []
+      }
       temp_shifts: {
         Row: {
           booking_id: string | null
@@ -3374,6 +3621,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      test_allowlist: {
+        Row: {
+          active: boolean
+          address: string | null
+          candidate_id: string | null
+          channel: string
+          created_at: string
+          created_by: string | null
+          id: string
+          label: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          address?: string | null
+          candidate_id?: string | null
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label?: string | null
+        }
+        Update: {
+          active?: boolean
+          address?: string | null
+          candidate_id?: string | null
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          label?: string | null
+        }
+        Relationships: []
       }
       timesheet_status_log: {
         Row: {
@@ -3934,7 +4215,12 @@ export type Database = {
           shift_type: string
         }[]
       }
+      cron_release_outbox: {
+        Args: { p_outbox_id?: string }
+        Returns: undefined
+      }
       generate_short_code: { Args: Record<PropertyKey, never>; Returns: string }
+      get_internal_secret: { Args: Record<PropertyKey, never>; Returns: string }
       get_reference_by_token: {
         Args: { p_token: string }
         Returns: {
@@ -4004,10 +4290,13 @@ export type Database = {
         }
         Returns: boolean
       }
+      internal_push: { Args: { payload: Json }; Returns: undefined }
       invite_candidate_to_booking: {
         Args: { p_booking_id: string; p_candidate_id: string }
         Returns: Json
       }
+      is_human_admin: { Args: { p_uid?: string }; Returns: boolean }
+      testing_mode_on: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user" | "owner" | "recruiter"
