@@ -57,7 +57,7 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
 
   useEffect(()=>{
     if(tab!=="convert")return;
-    supabase.from("candidates").select("id,first_name,last_name").in("candidate_type",["perm"]).order("first_name").then(({data})=>setPermCandidates((data as any[])??[]));
+    supabase.from("candidates").select("id,first_name,last_name").is("archived_at", null).in("candidate_type",["perm"]).order("first_name").then(({data})=>setPermCandidates((data as any[])??[]));
   },[tab]);
 
   const createChecklist=async(candidateId:string)=>{

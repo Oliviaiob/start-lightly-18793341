@@ -1,3 +1,8 @@
+import { setCandidateArchived } from "@/lib/candidate-archive.functions";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { CandidateProfileEditDialog } from "@/components/candidate-profile-edit-dialog";
 import { brandHead } from "@/lib/brand";
 import { formatActivityDescription } from "@/lib/activity-description";
@@ -22,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import {
   ArrowLeft,
+  Archive,
   X,
   Star,
   Pencil,
@@ -63,6 +69,7 @@ export const Route = createFileRoute("/_authenticated/candidates/$id")({
 
 type Candidate = {
   id: string;
+  archived_at: string | null;
   first_name: string | null;
   last_name: string | null;
   email: string | null;
@@ -307,6 +314,30 @@ function Page() {
   const [cvUploading, setCvUploading] = useState(false);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [canArchive, setCanArchive] = useState(false);
+  const archiveCandidate = useServerFn(setCandidateArchived);
+  const queryClient = useQueryClient();
+  const archiveMutation = useMutation({
+    mutationFn: archiveCandidate,
+    onSuccess: saved => {
+      setC(prev => prev ? { ...prev, archived_at: saved.archived_at } : prev);
+      setArchiveOpen(false);
+      void queryClient.invalidateQueries();
+      toast.success(saved.archived_at ? "Candidate archived. Their history has been retained." : "Candidate restored.");
+    },
+    onError: error => toast.error(error.message),
+  });
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) return;
+      const { data: allowed } = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
+      if (!cancelled) setCanArchive(allowed === true);
+    })();
+    return () => { cancelled = true; };
+  }, []);
   const [loading, setLoading] = useState(true);
   const [me, setMe] = useState<string | null>(null);
   const [creatorName, setCreatorName] = useState<string>("");
@@ -634,6 +665,24 @@ function Page() {
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-6 pt-2">
+      {c.archived_at && (
+        <Card className="p-4 flex flex-wrap items-center justify-between gap-3 bg-muted">
+          <p className="text-sm">Archived candidate — hidden from normal candidate lists. Documents, placements and payroll history are retained.</p>
+          {canArchive && <Button variant="outline" disabled={archiveMutation.isPending} onClick={() => archiveMutation.mutate({ data: { id: c.id, archive: false } })}>Restore candidate</Button>}
+        </Card>
+      )}
+      <AlertDialog open={archiveOpen} onOpenChange={open => { if (!archiveMutation.isPending) setArchiveOpen(open); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Archive {displayName}?</AlertDialogTitle>
+            <AlertDialogDescription>This hides the candidate from normal candidate lists and matching. Their documents, placements and payroll history will be kept. You can restore them from the Archived candidates view.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={archiveMutation.isPending}>Cancel</AlertDialogCancel>
+            <Button disabled={archiveMutation.isPending} onClick={() => archiveMutation.mutate({ data: { id: c.id, archive: true } })}>{archiveMutation.isPending ? "Archiving…" : "Confirm archive"}</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {editOpen && (
         <CandidateProfileEditDialog
           key={c.id}
@@ -720,6 +769,7 @@ function Page() {
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <HeaderBtn icon={Pencil} onClick={() => setEditOpen(true)}>Edit</HeaderBtn>
+            {canArchive && !c.archived_at && <HeaderBtn icon={Archive} onClick={() => setArchiveOpen(true)}>Archive candidate</HeaderBtn>}
             <HeaderBtn icon={Mail} onClick={() => c.email && (window.location.href = `mailto:${c.email}`)}>
               Send Email
             </HeaderBtn>

@@ -1046,6 +1046,7 @@ export type Database = {
           address_line_2: string | null
           address_line1: string | null
           address_line2: string | null
+          archived_at: string | null
           assigned_recruiter_id: string | null
           assumed_location: string | null
           availability_grid: Json | null
@@ -1172,6 +1173,7 @@ export type Database = {
           address_line_2?: string | null
           address_line1?: string | null
           address_line2?: string | null
+          archived_at?: string | null
           assigned_recruiter_id?: string | null
           assumed_location?: string | null
           availability_grid?: Json | null
@@ -1297,6 +1299,7 @@ export type Database = {
           address_line_2?: string | null
           address_line1?: string | null
           address_line2?: string | null
+          archived_at?: string | null
           assigned_recruiter_id?: string | null
           assumed_location?: string | null
           availability_grid?: Json | null

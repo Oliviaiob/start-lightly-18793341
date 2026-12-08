@@ -59,7 +59,7 @@ function InboxPage() {
 
   // Load all candidates for compose search
   const loadAllCandidates = useCallback(async () => {
-    const { data } = await supabase.from("candidates").select("id,first_name,last_name,phone,email").order("first_name");
+    const { data } = await supabase.from("candidates").select("id,first_name,last_name,phone,email").is("archived_at", null).order("first_name");
     setAllCandidates((data as Candidate[]) ?? []);
   }, []);
 

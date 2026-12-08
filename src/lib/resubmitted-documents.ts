@@ -145,7 +145,8 @@ export async function fetchResubmittedCandidateIds(supabase: SupabaseClient<any>
 
   const { data: checklists, error: clErr } = await supabase
     .from("compliance_checklists")
-    .select(`candidate_id,${COMPLIANCE_DOC_COLUMNS.join(",")}`)
+    .select(`candidate_id,${COMPLIANCE_DOC_COLUMNS.join(",")},candidates!inner(archived_at)`)
+    .is("candidates.archived_at", null)
     .in("candidate_id", candidateIds);
 
   if (clErr || !checklists) return new Set<string>();

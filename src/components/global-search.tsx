@@ -45,7 +45,7 @@ export function GlobalSearch() {
       const [candRes, jobRes, cliRes] = await Promise.all([
         supabase
           .from("candidates")
-          .select("id, first_name, last_name, candidate_type, qualification_level")
+          .select("id, first_name, last_name, candidate_type, qualification_level").is("archived_at", null)
           .or(`first_name.ilike.${like},last_name.ilike.${like}`)
           .limit(5),
         supabase

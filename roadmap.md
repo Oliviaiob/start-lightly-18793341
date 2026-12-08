@@ -26,3 +26,6 @@
 - [ ] Get Olivia signed in. Blocked: the app's login system cannot send email (no sender domain configured), so a password-reset link can't be delivered. She needs to set a new password in her Supabase dashboard (Authentication → Users → olivia@iobranding.co.uk), or configure an email sender so the in-app reset works.
 
 - [x] Add candidate_first_name and candidate_last_name to the reference code lookup reply so the referee form shows the candidate's name. The project editor blocks creating supabase/functions/receive-reference/index.ts, so the owner applied the change in the Supabase dashboard; a live lookup now returns both names and a wrong referee name is still rejected.
+
+- [x] Add administrator candidate archive/restore controls and an Archived candidates view; exclude archived profiles from normal discovery while preserving linked history.
+- [x] Verify archive visibility and confirmation with simulated browser records, archive value/validation tests and clean preview checks. Live archive/restore writes could not be exercised because this user-managed sign-in cannot supply a test session.

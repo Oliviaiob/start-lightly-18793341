@@ -300,7 +300,7 @@ function SammiePage() {
   const fetchCandidates = async (params: any): Promise<CandidateResult[]> => {
     let query = (supabase as any).from("candidates").select(
       "id,first_name,last_name,qualification_level,candidate_type,town,postcode,current_position,current_employer,commute_radius,available_days,drives,has_dbs,qualifications_text,notes"
-    );
+    ).is("archived_at", null);
     if (params.candidate_type && params.candidate_type !== "any") {
       if (params.candidate_type === "temp") query = query.ilike("candidate_type", "%temp%");
       else if (params.candidate_type === "perm") query = query.or("candidate_type.ilike.%perm%,candidate_type.ilike.%both%");

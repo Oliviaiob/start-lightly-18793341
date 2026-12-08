@@ -189,7 +189,7 @@ function AddPermModal({ open, onClose, onCreated }: {
   useEffect(() => {
     if (!open) { setForm({ ...EMPTY_PERM }); return; }
     Promise.all([
-      supabase.from("candidates").select("id,first_name,last_name").in("candidate_type", ["perm", "both"]).order("first_name"),
+      supabase.from("candidates").select("id,first_name,last_name").is("archived_at", null).in("candidate_type", ["perm", "both"]).order("first_name"),
       supabase.from("clients").select("id,company_name").order("company_name"),
       supabase.from("jobs").select("id,title").order("title"),
     ]).then(([c, cl, j]) => {

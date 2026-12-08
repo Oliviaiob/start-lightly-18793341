@@ -24,7 +24,7 @@ import { fmtQual } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/candidates/")({
   head: () => brandHead("Candidates"),
-  validateSearch: (s: Record<string, unknown>): { open?: string } => ({ open: (s.open as string | undefined) }),
+  validateSearch: (s: Record<string, unknown>): { open?: string; archived?: boolean } => ({ open: (s.open as string | undefined), ...(s["archived"] === true || s["archived"] === "true" ? { archived: true } : {}) }),
   component: Page,
 });
 
@@ -123,7 +123,7 @@ function Page() {
 
   const [addTempOpen, setAddTempOpen] = useState(false);
   const [addPermOpen, setAddPermOpen] = useState(false);
-  const { open: openParam } = useSearch({ from: "/_authenticated/candidates/" });
+  const { open: openParam, archived } = useSearch({ from: "/_authenticated/candidates/" });
   useEffect(() => {
     if (openParam === "temp") { setAddTempOpen(true); }
     else if (openParam === "perm") { setAddPermOpen(true); }
@@ -154,6 +154,7 @@ function Page() {
         .order("updated_at", { ascending: false })
         .limit(1000);
       if (scope === "mine") query = query.eq("created_by", userId);
+      query = archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
       const { data, error } = await query;
       if (error) {
         toast.error("Failed to load candidates");
@@ -196,7 +197,7 @@ function Page() {
         setTimeOffToday(new Map((toRes.data ?? []).map((r: any) => [r.candidate_id, r.title])));
       }
     })();
-  }, [userId, scope]);
+  }, [userId, scope, archived]);
 
   const permStatuses = useMemo(
     () => Array.from(new Set(rows.map((r) => r.status_perm).filter(Boolean))) as string[],
@@ -331,6 +332,9 @@ function Page() {
             <span className="ml-0.5 text-[10px] opacity-70">({starredCount})</span>
           </button>
 
+          <button className={`h-9 px-3 rounded-full border text-xs font-medium ${archived ? "bg-muted" : ""}`} onClick={() => navigate({ to: "/candidates", search: archived ? {} : { archived: true } })}>
+            {archived ? "Show active candidates" : "Archived candidates"}
+          </button>
           <FilterSelect value={type} onChange={setType} placeholder="Type" options={[
             { value: "perm", label: "Perm" },
             { value: "temp", label: "Temp" },

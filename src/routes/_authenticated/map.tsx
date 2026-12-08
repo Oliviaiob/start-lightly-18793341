@@ -231,7 +231,7 @@ function Page() {
     const [candRes, clientRes] = await Promise.all([
       supabase
         .from("candidates")
-        .select("id,first_name,last_name,phone,postcode,town,qualification_level,status_temp,dbs_verified,right_to_work_verified,latitude,longitude")
+        .select("id,first_name,last_name,phone,postcode,town,qualification_level,status_temp,dbs_verified,right_to_work_verified,latitude,longitude").is("archived_at", null)
         .eq("candidate_type", "temp")
         .in("status_temp", ["active", "pending_compliance"]),
       supabase

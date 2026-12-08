@@ -21,3 +21,5 @@
 - Format dashboard, candidate profile and notification-menu activity descriptions with `src/lib/activity-description.ts`; app JSON metadata must become readable text while preserving the recorded event type and each view's wording.
 
 - Use the shared candidate profile edit dialog and allowlisted profile values for both profile Edit controls; this keeps writes limited to editable details and shows success only after Supabase returns the saved record.
+
+- Candidate archiving uses archived_at and an authenticated server function with an admin role check; filter normal discovery queries, but retain by-ID historical lookups and linked records.

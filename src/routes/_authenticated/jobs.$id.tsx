@@ -385,7 +385,7 @@ function AddPipelineModal({ open, jobId, onClose, onAdded, prefilledCandidateId,
       setCandidateId(prefilledCandidateId);
       setCandidateName(prefilledCandidateName);
     }
-    supabase.from("candidates").select("id,first_name,last_name").order("first_name").then(({ data }) => setCandidates((data as CandidateOption[]) ?? []));
+    supabase.from("candidates").select("id,first_name,last_name").is("archived_at", null).order("first_name").then(({ data }) => setCandidates((data as CandidateOption[]) ?? []));
   }, [open]);
 
   const filtered = candidates.filter((c) => {
@@ -940,7 +940,7 @@ function Page() {
     setMatching(true);
     const { data } = await supabase.from("candidates").select(
 "id,first_name,last_name,qualification_level,postcode,town,candidate_type,has_dbs,available_days,qualifications_text,current_position,current_employer,notes,availability_notes,commute_radius,expected_salary,created_by,owner:profiles!candidates_created_by_fkey(display_name,first_name,last_name)"
-    );
+    ).is("archived_at", null);
 
     // For perm jobs, exclude temp-only candidates
     const isPerm = !job.title?.toLowerCase().includes("temp");

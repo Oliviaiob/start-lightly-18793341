@@ -154,7 +154,7 @@ function Page() {
         .from("candidates")
         .select(
           "id,first_name,last_name,email,town,postcode,candidate_type,status_temp,qualification_level,fields_of_work,drives,current_position,current_employer,is_starred,updated_at,created_at,dbs_verified,right_to_work_verified,contract_agreed,compliance_checklists(proof_of_id,passport_photo,proof_of_address_1,right_to_work,ni_number_check,dbs_certificate,childrens_barred_list,safeguarding_training_cert,work_reference_1,work_reference_2)",
-        )
+        ).is("archived_at", null)
         .in("candidate_type", ["temp", "both"])
         .order("updated_at", { ascending: false })
         .limit(1000);

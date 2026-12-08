@@ -110,7 +110,7 @@ export function SmartMatchPanel({
 
       const { data: rawCands } = await supabase
         .from("candidates")
-        .select("id,first_name,last_name,qualification_level,has_dbs,latitude,longitude,commute_radius,available_days,preferred_age_groups,current_position,current_employer,notes")
+        .select("id,first_name,last_name,qualification_level,has_dbs,latitude,longitude,commute_radius,available_days,preferred_age_groups,current_position,current_employer,notes").is("archived_at", null)
         .in("status_temp", ["active", "compliance_review"])
         .in("candidate_type", ["temp", "both"]);
 

@@ -210,7 +210,7 @@ function Dashboard() {
         activityRes,
         activeTempsRes,
       ] = await Promise.all([
-        withScope(supabase.from("candidates").select("id", { count: "exact", head: true })),
+        withScope(supabase.from("candidates").select("id", { count: "exact", head: true }).is("archived_at", null)),
         withScope(supabase.from("jobs").select("id", { count: "exact", head: true }).in("status", ["Live", "Interviewing"])),
         withScope(
           supabase
@@ -236,9 +236,9 @@ function Dashboard() {
         withScope(
           supabase
             .from("compliance_checklists")
-            .select("id, candidates!inner(candidate_type)", { count: "exact", head: true })
+            .select("id, candidates!inner(candidate_type,archived_at)", { count: "exact", head: true })
             .neq("overall_status", "completed")
-            .in("candidates.candidate_type", ["temp", "both"]),
+            .in("candidates.candidate_type", ["temp", "both"]).is("candidates.archived_at", null),
         ),
         withScope(
           supabase
@@ -264,7 +264,7 @@ function Dashboard() {
         withScope(
           supabase
             .from("candidates")
-            .select("id, first_name, last_name, qualification_level, candidate_type")
+            .select("id, first_name, last_name, qualification_level, candidate_type").is("archived_at", null)
             .eq("is_starred", true)
             .limit(5),
         ),
@@ -275,9 +275,9 @@ function Dashboard() {
           .limit(10),
         supabase
           .from("compliance_checklists")
-          .select("id, candidates!inner(candidate_type)", { count: "exact", head: true })
+          .select("id, candidates!inner(candidate_type,archived_at)", { count: "exact", head: true })
           .eq("overall_status", "completed")
-          .in("candidates.candidate_type", ["temp", "both"]),
+          .in("candidates.candidate_type", ["temp", "both"]).is("candidates.archived_at", null),
       ]);
 
       setStats({

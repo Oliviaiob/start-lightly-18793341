@@ -336,7 +336,7 @@ function AddInterviewModal({ open, onClose, onCreated }: {
       return;
     }
     Promise.all([
-      supabase.from("candidates").select("id,first_name,last_name").order("first_name"),
+      supabase.from("candidates").select("id,first_name,last_name").is("archived_at", null).order("first_name"),
       supabase.from("jobs").select("id,title,clients(company_name)").not("status", "eq", "closed").order("title"),
     ]).then(([c, j]) => {
       setCandidates((c.data as CandidateOption[]) ?? []);
