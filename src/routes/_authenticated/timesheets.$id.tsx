@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { QuarterHourTimeInput } from "@/components/bookings/quarter-hour-time-input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  applyEdits, canEditHours, canResendToManager, canVoid, changedShiftIds, hoursCorrectionNote,
+  applyEdits, canEditHours, canVoid, changedShiftIds, hoursCorrectionNote,
   isDiscrepant, resendMessage, submissionTotals, type ResendReply, type ShiftEdit,
 } from "@/lib/timesheet-hours-edit";
 import { ChevronLeft, AlertTriangle, CheckCircle2, Download, FileText, User, Building2 } from "lucide-react";
@@ -305,6 +305,8 @@ export default function TimesheetDetailPage() {
   const voidNote = isVoid ? [...log].reverse().find(l => l.new_status === "void")?.note ?? null : null;
   const resendTo = sub.manager_email || sub.clients?.contact_email || "the manager";
   const showEdit = !isVoid && canEditHours(sub.status) && !editing;
+  const showManagerSend = sub.status === "ready_to_review";
+  const hasManagerRejection = log.some(l => l.new_status === "manager_rejected");
 
   return (
     <div className="max-w-4xl mx-auto space-y-5 pt-2">
@@ -377,10 +379,10 @@ export default function TimesheetDetailPage() {
               Edit hours
             </button>
           )}
-          {!isVoid && canResendToManager(sub.status, log) && (
+          {showManagerSend && (
             <button onClick={() => setResendOpen(true)}
               className="h-9 px-4 rounded-full border text-sm font-medium hover:bg-muted inline-flex items-center gap-1.5 transition-colors">
-              <FileText className="h-4 w-4" /> Resend to manager
+              <FileText className="h-4 w-4" /> {hasManagerRejection ? "Resend to manager" : "Send to manager for approval"}
             </button>
           )}
           {canVoid(sub.status) && (
