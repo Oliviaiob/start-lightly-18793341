@@ -4,6 +4,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { QuarterHourTimeInput } from "@/components/bookings/quarter-hour-time-input";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  applyEdits, canEditHours, canResendToManager, canVoid, changedShiftIds, hoursCorrectionNote,
+  isDiscrepant, resendMessage, submissionTotals, type ResendReply, type ShiftEdit,
+} from "@/lib/timesheet-hours-edit";
 import { ChevronLeft, AlertTriangle, CheckCircle2, Download, FileText, User, Building2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/timesheets/$id")({
@@ -40,6 +46,7 @@ const STATUS_CONFIG: Record<string, { label: string; colour: string }> = {
   submitted_to_soar: { label: "Submitted to Burro Staffing", colour: "bg-purple-50 text-purple-700" },
   approved:          { label: "Approved",           colour: "bg-teal-50 text-teal-700" },
   paid:              { label: "Paid",               colour: "bg-green-50 text-green-700" },
+  void:              { label: "Void",               colour: "bg-slate-200 text-slate-600" },
 };
 
 const SHIFT_STATUS_CONFIG: Record<string, { label: string; colour: string }> = {
@@ -157,6 +164,14 @@ export default function TimesheetDetailPage() {
   const [loading, setLoading] = useState(true);
   const [approving, setApproving] = useState(false);
   const [noteText, setNoteText] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [edits, setEdits] = useState<Record<string, ShiftEdit>>({});
+  const [editReason, setEditReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [resendOpen, setResendOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [voidOpen, setVoidOpen] = useState(false);
+  const [voidReason, setVoidReason] = useState("");
 
   const load = async () => {
     const [{ data: s }, { data: sh }, { data: l }] = await Promise.all([
@@ -203,11 +218,93 @@ export default function TimesheetDetailPage() {
     load();
   };
 
+  const staffFirstName = async () => {
+    const { data: u } = await supabase.auth.getUser();
+    if (!u.user) return "staff";
+    const { data: p } = await supabase.from("profiles").select("first_name").eq("id", u.user.id).maybeSingle();
+    return p?.first_name?.trim() || u.user.email?.split("@")[0] || "staff";
+  };
+
+  const historyWith = (status: string) =>
+    [...((sub as any)?.status_history ?? []), { status, changed_at: new Date().toISOString(), changed_by: "crm_staff" }];
+
+  const startEditing = () => {
+    setEdits(Object.fromEntries(shifts.map(s => [s.id, {
+      submitted_start: (s.submitted_start ?? "").slice(0, 5), submitted_end: (s.submitted_end ?? "").slice(0, 5), break_minutes: s.break_minutes ?? 0,
+    }])));
+    setEditReason(""); setEditing(true);
+  };
+  const cancelEditing = () => { setEditing(false); setEdits({}); setEditReason(""); };
+
+  const saveHours = async () => {
+    if (!sub) return;
+    if (!editReason.trim()) { toast.error("Please enter a reason for the change"); return; }
+    const changed = changedShiftIds(shifts, edits);
+    if (changed.length === 0) { toast.error("No hours have been changed"); return; }
+    const after = applyEdits(shifts, edits) as Shift[];
+    if (after.some(s => !s.submitted_start || !s.submitted_end || Number.isNaN(Number(s.break_minutes)) || s.break_minutes < 0)) {
+      toast.error("Each shift needs a start time, end time and break"); return;
+    }
+    setSaving(true);
+    for (const shiftId of changed) {
+      const s = after.find(x => x.id === shiftId)!;
+      const { error } = await supabase.from("timesheet_submission_shifts").update({
+        submitted_start: s.submitted_start, submitted_end: s.submitted_end, break_minutes: Number(s.break_minutes),
+        hours_discrepancy_flagged: isDiscrepant(s),
+      }).eq("id", shiftId);
+      if (error) { toast.error(`Could not save shift: ${error.message}`); setSaving(false); load(); return; }
+    }
+    const newStatus = sub.status === "manager_rejected" ? "ready_to_review" : sub.status;
+    const patch: Record<string, unknown> = { ...submissionTotals(after), updated_at: new Date().toISOString() };
+    if (newStatus !== sub.status) { patch.status = newStatus; patch.status_history = historyWith(newStatus); }
+    const { error } = await supabase.from("timesheet_submissions").update(patch as any).eq("id", id);
+    if (error) { toast.error(`Could not save totals: ${error.message}`); setSaving(false); load(); return; }
+    const name = await staffFirstName();
+    await supabase.from("timesheet_status_log").insert({
+      submission_id: id, previous_status: sub.status, new_status: newStatus, changed_by: "crm_staff",
+      note: hoursCorrectionNote(name, editReason, shifts, after.filter(s => changed.includes(s.id))),
+    });
+    toast.success("Hours updated");
+    setSaving(false); cancelEditing(); load();
+  };
+
+  const resendToManager = async () => {
+    setSending(true);
+    const { data, error } = await supabase.functions.invoke("send-manager-approval-email", { body: { submission_id: id } });
+    let reply = data as ResendReply;
+    if (error && !reply) {
+      try { reply = await (error as any).context?.json?.(); } catch { /* keep generic */ }
+    }
+    const msg = resendMessage(reply, error?.message);
+    msg.ok ? toast.success(msg.text) : toast.error(msg.text);
+    setSending(false); setResendOpen(false); load();
+  };
+
+  const voidTimesheet = async () => {
+    if (!sub || !voidReason.trim()) { toast.error("Please enter a reason"); return; }
+    setApproving(true);
+    const { error } = await supabase.from("timesheet_submissions").update({
+      status: "void", status_history: historyWith("void"), updated_at: new Date().toISOString(),
+    } as any).eq("id", id);
+    if (error) { toast.error(`Could not void: ${error.message}`); setApproving(false); return; }
+    const name = await staffFirstName();
+    await supabase.from("timesheet_status_log").insert({
+      submission_id: id, previous_status: sub.status, new_status: "void", changed_by: "crm_staff",
+      note: `Voided by ${name}: ${voidReason.trim()}`,
+    });
+    toast.success("Timesheet voided");
+    setApproving(false); setVoidOpen(false); setVoidReason(""); load();
+  };
+
   if (loading) return <div className="flex items-center justify-center min-h-[400px] text-muted-foreground">Loading…</div>;
   if (!sub) return <div className="text-center py-20 text-muted-foreground">Timesheet not found</div>;
 
   const candidateName = sub.candidates ? `${sub.candidates.first_name ?? ""} ${sub.candidates.last_name ?? ""}`.trim() : "Unknown";
   const weekLabel = new Date(sub.week_ending).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const isVoid = sub.status === "void";
+  const voidNote = isVoid ? [...log].reverse().find(l => l.new_status === "void")?.note ?? null : null;
+  const resendTo = sub.manager_email || sub.clients?.contact_email || "the manager";
+  const showEdit = !isVoid && canEditHours(sub.status) && !editing;
 
   return (
     <div className="max-w-4xl mx-auto space-y-5 pt-2">
@@ -242,6 +339,7 @@ export default function TimesheetDetailPage() {
                 </div>
               ) : null;
             })()}
+            {isVoid && voidNote && <p className="text-sm text-muted-foreground mt-2 whitespace-pre-wrap">{voidNote}</p>}
           </div>
           <div className="flex flex-col items-end gap-2">
             {sub.total_submitted_hours && (
@@ -255,13 +353,13 @@ export default function TimesheetDetailPage() {
 
         {/* Actions */}
         <div className="mt-5 pt-4 border-t flex flex-wrap gap-2">
-          {sub.status === "submitted_to_soar" && (
+          {!isVoid && sub.status === "submitted_to_soar" && (
             <button onClick={() => updateStatus("approved")} disabled={approving}
               className="h-9 px-4 rounded-full bg-teal text-teal-foreground text-sm font-medium hover:opacity-90 disabled:opacity-60 inline-flex items-center gap-1.5 transition-opacity">
               <CheckCircle2 className="h-4 w-4" /> Approve
             </button>
           )}
-          {sub.status === "approved" && (
+          {!isVoid && sub.status === "approved" && (
             <button onClick={() => updateStatus("paid")} disabled={approving}
               className="h-9 px-4 rounded-full bg-green-600 text-white text-sm font-medium hover:opacity-90 disabled:opacity-60 inline-flex items-center gap-1.5 transition-opacity">
               Mark as Paid
@@ -271,6 +369,24 @@ export default function TimesheetDetailPage() {
             <button onClick={sendApprovalEmail}
               className="h-9 px-4 rounded-full border text-sm font-medium hover:bg-muted inline-flex items-center gap-1.5 transition-colors">
               <FileText className="h-4 w-4" /> Send manager approval follow up
+            </button>
+          )}
+          {showEdit && (
+            <button onClick={startEditing}
+              className="h-9 px-4 rounded-full border text-sm font-medium hover:bg-muted inline-flex items-center gap-1.5 transition-colors">
+              Edit hours
+            </button>
+          )}
+          {!isVoid && canResendToManager(sub.status, log) && (
+            <button onClick={() => setResendOpen(true)}
+              className="h-9 px-4 rounded-full border text-sm font-medium hover:bg-muted inline-flex items-center gap-1.5 transition-colors">
+              <FileText className="h-4 w-4" /> Resend to manager
+            </button>
+          )}
+          {canVoid(sub.status) && (
+            <button onClick={() => { setVoidReason(""); setVoidOpen(true); }}
+              className="h-9 px-4 rounded-full border text-sm font-medium text-destructive hover:bg-destructive/5 inline-flex items-center gap-1.5 transition-colors">
+              Void timesheet
             </button>
           )}
           {/* Download PDF — always visible */}
@@ -305,13 +421,29 @@ export default function TimesheetDetailPage() {
                 <td className="py-3 px-4 font-medium">{fmtDate(s.shift_date)}</td>
                 <td className="py-3 px-3 text-muted-foreground">{fmtTime(s.scheduled_start)}–{fmtTime(s.scheduled_end)}</td>
                 <td className="py-3 px-3">
+                  {editing && !isVoid && edits[s.id] ? (
+                    <div className="flex flex-col gap-1.5 min-w-[150px]">
+                      <QuarterHourTimeInput compact label="Submitted start" value={edits[s.id].submitted_start}
+                        onChange={v => setEdits(e => ({ ...e, [s.id]: { ...e[s.id], submitted_start: v } }))} />
+                      <QuarterHourTimeInput compact label="Submitted end" value={edits[s.id].submitted_end}
+                        onChange={v => setEdits(e => ({ ...e, [s.id]: { ...e[s.id], submitted_end: v } }))} />
+                    </div>
+                  ) : (<>
                   <span className={s.hours_discrepancy_flagged ? "text-amber-700 font-medium" : ""}>
                     {fmtTime(s.submitted_start)}–{fmtTime(s.submitted_end)}
                   </span>
                   {s.hours_discrepancy_flagged && <AlertTriangle className="inline h-3 w-3 text-amber-500 ml-1" />}
+                  </>)}
                 </td>
                 <td className="py-3 px-3 text-muted-foreground text-xs">{fmtTime(s.check_in)} / {fmtTime(s.check_out)}</td>
-                <td className="py-3 px-3 text-muted-foreground">{s.break_minutes}m</td>
+                <td className="py-3 px-3 text-muted-foreground">
+                  {editing && !isVoid && edits[s.id] ? (
+                    <input type="number" min={0} step={5} aria-label="Break minutes"
+                      className="w-20 h-8 px-2 rounded-lg border bg-background text-sm text-foreground"
+                      value={edits[s.id].break_minutes}
+                      onChange={ev => setEdits(e => ({ ...e, [s.id]: { ...e[s.id], break_minutes: Number(ev.target.value) } }))} />
+                  ) : `${s.break_minutes}m`}
+                </td>
                 <td className="py-3 px-3 font-semibold">{calcHours(s.submitted_start, s.submitted_end, s.break_minutes) ?? "—"}h</td>
                 <td className="py-3 px-3">
                   {(() => {
@@ -323,7 +455,51 @@ export default function TimesheetDetailPage() {
             ))}
           </tbody>
         </table>
+        {editing && !isVoid && (
+          <div className="px-6 py-4 border-t space-y-3">
+            <label className="block text-sm font-medium" htmlFor="edit-reason">Reason for change</label>
+            <textarea id="edit-reason" required rows={2} value={editReason} onChange={e => setEditReason(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg border bg-background text-sm" />
+            <div className="flex gap-2 justify-end">
+              <button onClick={cancelEditing} disabled={saving} className="h-9 px-4 rounded-full border text-sm font-medium hover:bg-muted">Cancel</button>
+              <button onClick={saveHours} disabled={saving || !editReason.trim()}
+                className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-60">
+                {saving ? "Saving…" : "Save changes"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
+      <Dialog open={resendOpen} onOpenChange={o => !sending && setResendOpen(o)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Resend to manager</DialogTitle></DialogHeader>
+          <p className="text-sm">Send this timesheet to {resendTo} for approval?</p>
+          <DialogFooter>
+            <button onClick={() => setResendOpen(false)} disabled={sending} className="h-9 px-4 rounded-full border text-sm font-medium hover:bg-muted">Cancel</button>
+            <button onClick={resendToManager} disabled={sending}
+              className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-60">
+              {sending ? "Sending…" : "Send"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={voidOpen} onOpenChange={o => !approving && setVoidOpen(o)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Void timesheet</DialogTitle></DialogHeader>
+          <label className="block text-sm font-medium" htmlFor="void-reason">Reason</label>
+          <textarea id="void-reason" required rows={3} value={voidReason} onChange={e => setVoidReason(e.target.value)}
+            className="w-full px-3 py-2 rounded-lg border bg-background text-sm" />
+          <DialogFooter>
+            <button onClick={() => setVoidOpen(false)} disabled={approving} className="h-9 px-4 rounded-full border text-sm font-medium hover:bg-muted">Cancel</button>
+            <button onClick={voidTimesheet} disabled={approving || !voidReason.trim()}
+              className="h-9 px-4 rounded-full bg-destructive text-destructive-foreground text-sm font-medium hover:opacity-90 disabled:opacity-60">
+              Void timesheet
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Signatures — both panels shown when submitted_to_soar or approved/paid */}
       {(["submitted_to_soar", "approved", "paid"].includes(sub.status) || !!sub.candidate_signature || !!sub.manager_signature) && (
@@ -398,7 +574,7 @@ export default function TimesheetDetailPage() {
           {log.length === 0 && <p className="text-sm text-muted-foreground">No history yet</p>}
         </div>
 
-        <div className="mt-5 pt-4 border-t flex gap-2">
+        {!isVoid && <div className="mt-5 pt-4 border-t flex gap-2">
           <input className="flex-1 h-9 px-3 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-teal/40"
             placeholder="Add a note…" value={noteText} onChange={e => setNoteText(e.target.value)}
             onKeyDown={async e => {
@@ -420,7 +596,7 @@ export default function TimesheetDetailPage() {
             className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:opacity-90 transition-opacity">
             Save note
           </button>
-        </div>
+        </div>}
       </div>
     </div>
   );

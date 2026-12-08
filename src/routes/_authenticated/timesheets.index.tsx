@@ -40,6 +40,7 @@ const STATUS_CONFIG: Record<string, { label: string; colour: string; dot: string
   submitted_to_soar: { label: "Submitted to Burro Staffing", colour: "bg-purple-50 text-purple-700",  dot: "bg-purple-500",  border: "border-l-purple-500" },
   approved:          { label: "Approved",           colour: "bg-teal-50 text-teal-700",      dot: "bg-teal-500",    border: "border-l-teal-500" },
   paid:              { label: "Paid",               colour: "bg-green-50 text-green-700",    dot: "bg-green-500",   border: "border-l-green-500" },
+  void:              { label: "Void",               colour: "bg-slate-200 text-slate-600",   dot: "bg-slate-400",   border: "border-l-slate-300" },
 };
 
 const ALL = "__all__";
@@ -159,7 +160,7 @@ export default function TimesheetsPage() {
   }, [rows]);
 
   const totalHours = useMemo(() =>
-    rows.reduce((sum, r) => sum + (Number(r.total_submitted_hours) || 0), 0), [rows]);
+    rows.filter(r => r.status !== "void").reduce((sum, r) => sum + (Number(r.total_submitted_hours) || 0), 0), [rows]);
 
   const hoursByClient = useMemo(() => {
     const map: Record<string, number> = {};

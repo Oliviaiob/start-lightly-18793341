@@ -26,3 +26,4 @@
 
 - Keep /auth as the only public page; every CRM page stays under the unchanged _authenticated staff gate, and retired application/reference/manager-approval routes must not be recreated.
 - Parse manager rejection details with src/lib/timesheet-manager-rejection.ts from the latest matching status log, avoiding stale submission-level manager details.
+- Timesheet hours corrections, void and resend rules live in src/lib/timesheet-hours-edit.ts; all timesheet changes are staff-initiated button actions, never automatic.
