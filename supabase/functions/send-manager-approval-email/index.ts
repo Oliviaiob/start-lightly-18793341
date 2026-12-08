@@ -33,7 +33,14 @@ serve(async (req) => {
     if (subErr || !sub) return json({ error: "Submission not found" }, 404);
     const clientName = sub.clients?.display_name?.trim() || sub.clients?.company_name || "";
 
-    const token = sub.manager_approval_token ?? crypto.randomUUID();
+    // Never send for a finished or voided timesheet.
+    const BLOCKED = ["void", "approved", "paid", "submitted_to_soar"];
+    if (BLOCKED.includes(String(sub.status))) {
+      return json({ error: `This timesheet is ${sub.status} and cannot be sent to a manager` }, 409);
+    }
+
+    // A fresh link on every send: any earlier link stops working once this one is sent.
+    const token = crypto.randomUUID();
     const expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     const managerEmail = sub.manager_email ?? sub.clients?.contact_email;
     if (!managerEmail) return json({ error: "No manager email on record" }, 400);
@@ -99,6 +106,11 @@ serve(async (req) => {
       manager_approval_token: token,
       manager_approval_token_expires_at: expires,
       manager_email: managerEmail,
+      // Clear any previous manager decision so the manager signs afresh.
+      manager_name: null,
+      manager_position: null,
+      manager_signature: null,
+      manager_signed_at: null,
       status: "awaiting_manager",
       approval_method: "email_link",
       updated_at: new Date().toISOString(),
