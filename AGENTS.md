@@ -19,3 +19,5 @@
 
 - Use the shared booking role input and `src/lib/booking-roles.ts` for booking and per-date selections; preserve existing keys and save validated Other text in the existing text field without changing matching logic.
 - Format dashboard, candidate profile and notification-menu activity descriptions with `src/lib/activity-description.ts`; app JSON metadata must become readable text while preserving the recorded event type and each view's wording.
+
+- Use the shared candidate profile edit dialog and allowlisted profile values for both profile Edit controls; this keeps writes limited to editable details and shows success only after Supabase returns the saved record.

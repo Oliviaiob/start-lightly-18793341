@@ -1,3 +1,4 @@
+import { CandidateProfileEditDialog } from "@/components/candidate-profile-edit-dialog";
 import { brandHead } from "@/lib/brand";
 import { formatActivityDescription } from "@/lib/activity-description";
 import { fieldsOfWorkLabel } from "@/lib/fields-of-work";
@@ -305,8 +306,7 @@ function Page() {
   const [chatOpen, setChatOpen] = useState(false);
   const [cvUploading, setCvUploading] = useState(false);
   const [summaryLoading, setSummaryLoading] = useState(false);
-  const [personalEditing, setPersonalEditing] = useState(false);
-  const [personalDraft, setPersonalDraft] = useState<Partial<Candidate>>({});
+  const [editOpen, setEditOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [me, setMe] = useState<string | null>(null);
   const [creatorName, setCreatorName] = useState<string>("");
@@ -634,6 +634,19 @@ function Page() {
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-6 pt-2">
+      {editOpen && (
+        <CandidateProfileEditDialog
+          key={c.id}
+          candidate={c}
+          isPerm={isPerm}
+          isTemp={isTemp}
+          onClose={() => setEditOpen(false)}
+          onSaved={values => {
+            setC(prev => prev ? { ...prev, ...values } : prev);
+            setRateInput(values.hourly_rate != null ? String(values.hourly_rate) : "");
+          }}
+        />
+      )}
       {/* Header */}
       <Card className="relative overflow-hidden p-6 md:p-7 border-transparent rounded-2xl bg-gradient-to-br from-navy via-navy to-[oklch(0.3_0.08_260)] text-navy-foreground shadow-[var(--shadow-card)]">
         <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-teal/20 blur-3xl" aria-hidden />
@@ -706,7 +719,7 @@ function Page() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <HeaderBtn icon={Pencil}>Edit</HeaderBtn>
+            <HeaderBtn icon={Pencil} onClick={() => setEditOpen(true)}>Edit</HeaderBtn>
             <HeaderBtn icon={Mail} onClick={() => c.email && (window.location.href = `mailto:${c.email}`)}>
               Send Email
             </HeaderBtn>
@@ -1063,101 +1076,10 @@ function Page() {
           </TabsList>
 
           <TabsContent value="personal" className="mt-5">
-            {/* Edit / Save header */}
-            <div className="flex justify-end mb-4 gap-2">
-              {personalEditing ? (
-                <>
-                  <button
-                    onClick={() => setPersonalEditing(false)}
-                    className="h-8 px-4 rounded-full border text-xs font-medium hover:bg-muted transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={async () => {
-                      await (supabase as any).from("candidates").update(personalDraft).eq("id", c.id);
-                      setC((prev: any) => prev ? { ...prev, ...personalDraft } : prev);
-                      setPersonalEditing(false);
-                    }}
-                    className="h-8 px-4 rounded-full bg-primary text-primary-foreground text-xs font-medium hover:opacity-90"
-                  >
-                    Save
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={() => {
-                    setPersonalDraft({
-                      email: c.email, phone: c.phone, date_of_birth: c.date_of_birth,
-                      national_insurance_number: c.national_insurance_number,
-                      current_position: c.current_position, current_employer: c.current_employer,
-                      address_line1: c.address_line1, address_line2: c.address_line2,
-                      town: c.town, county: c.county, postcode: c.postcode,
-                      drives: c.drives, commute_radius: c.commute_radius,
-                      expected_salary: (c as any).expected_salary ?? null,
-                    });
-                    setPersonalEditing(true);
-                  }}
-                  className="h-8 px-4 rounded-full border text-xs font-medium hover:bg-muted transition-colors"
-                >
-                  Edit
-                </button>
-              )}
+            <div className="flex justify-end mb-4">
+              <button onClick={() => setEditOpen(true)} className="h-8 px-4 rounded-full border text-xs font-medium hover:bg-muted transition-colors">Edit</button>
             </div>
-
-            {personalEditing ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-sm">
-                {([
-                  ["Email", "email", "email"],
-                  ["Phone", "phone", "tel"],
-                  ["Date of Birth", "date_of_birth", "date"],
-                  ["NI Number", "national_insurance_number", "text"],
-                  ["Current Position", "current_position", "text"],
-                  ["Current Employer", "current_employer", "text"],
-                  ["Address Line 1", "address_line1", "text"],
-                  ["Address Line 2", "address_line2", "text"],
-                  ["Town", "town", "text"],
-                  ["County", "county", "text"],
-                  ["Postcode", "postcode", "text"],
-                  ["Max Commute", "commute_radius", "text"],
-                ] as [string, keyof Candidate, string][]).map(([label, key, type]) => (
-                  <div key={key} className="space-y-1">
-                    <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</label>
-                    <input
-                      type={type}
-                      value={(personalDraft[key] as string) ?? ""}
-                      onChange={e => setPersonalDraft(d => ({ ...d, [key]: e.target.value || null }))}
-                      className="w-full h-9 px-3 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-teal/40"
-                    />
-                  </div>
-                ))}
-                <div className="space-y-1">
-                  <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Has Vehicle</label>
-                  <select
-                    value={personalDraft.drives === true ? "yes" : personalDraft.drives === false ? "no" : ""}
-                    onChange={e => setPersonalDraft(d => ({ ...d, drives: e.target.value === "yes" ? true : e.target.value === "no" ? false : null }))}
-                    className="w-full h-9 px-3 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-teal/40"
-                  >
-                    <option value="">—</option>
-                    <option value="yes">Yes</option>
-                    <option value="no">No</option>
-                  </select>
-                </div>
-                {isPerm && (
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Expected Salary (£)</label>
-                    <input
-                      type="number"
-                      value={(personalDraft as any).expected_salary ?? ""}
-                      onChange={e => setPersonalDraft(d => ({ ...d, expected_salary: e.target.value ? Number(e.target.value) : null } as any))}
-                      placeholder="e.g. 28000"
-                      className="w-full h-9 px-3 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-teal/40"
-                    />
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-sm">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-sm">
                 <Field label="Email" value={c.email} />
                 <Field label="Phone" value={c.phone} />
                 <Field label="Date of Birth" value={c.date_of_birth} />
@@ -1175,7 +1097,6 @@ function Page() {
                 <Field label="Max Commute" value={c.commute_radius} />
                 {isPerm && <Field label="Expected Salary" value={(c as any).expected_salary ? `£${Number((c as any).expected_salary).toLocaleString()}` : null} />}
               </div>
-            )}
           </TabsContent>
 
           <TabsContent value="quals" className="mt-5 text-sm">
