@@ -40,7 +40,7 @@ serve(async (req) => {
 
     const candidateName = `${sub.candidates?.first_name ?? ""} ${sub.candidates?.last_name ?? ""}`.trim();
     const weekLabel = new Date(sub.week_ending).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-    const approvalUrl = `https://crm.burrostaffing.co.uk/timesheet-approval/${token}`;
+    const approvalUrl = `https://clients.burrostaffing.co.uk/timesheets/${token}`;
 
     const { count } = await supabase.from("timesheet_submission_shifts").select("id", { count: "exact", head: true }).eq("submission_id", submission_id);
 
