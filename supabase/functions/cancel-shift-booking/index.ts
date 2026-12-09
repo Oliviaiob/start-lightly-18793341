@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { identify, deny } from "./auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,6 +9,10 @@ const corsHeaders = {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+
+  // Staff only: cancelling a candidate's shift is a CRM action.
+  const caller = await identify(req);
+  if (!caller || (caller.kind === "user" && !caller.isStaff)) return deny(401, "Staff sign-in required");
 
   try {
     const { shift_id, booking_id } = await req.json();
