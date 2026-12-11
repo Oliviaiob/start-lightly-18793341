@@ -1,0 +1,8 @@
+-- Elliot (CTO), 11 Dec 2026. ALREADY APPLIED to the live database (recorded here for history).
+-- Bug: editing a referee in the candidate app inserted a second CRM reference row each time
+-- ("ON CONFLICT DO NOTHING" had no unique constraint to conflict on). Now: if a CRM row exists for
+-- candidate/type/number it is updated (only while still 'pending'); otherwise a new row is inserted.
+-- Faridat Rahaman's two older duplicate rows (0d64c7a5..., f1c73d5c...) were deleted; latest kept.
+-- NOTE for N11 (reference sender rebuild): setting references.status = 'requested' currently fails
+-- inside sync_reference_to_compliance() because cc_work_reference_*_check does not allow that value.
+-- See live function public.sync_candidate_reference_to_crm() for the full body.
