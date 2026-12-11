@@ -1,0 +1,7 @@
+-- Elliot (CTO), 11 Dec 2026. ALREADY APPLIED to the live database (recorded here for history). Raised by Sophie.
+-- sync_doc_to_compliance(): the app's names safeguarding_certificate / paediatric_certificate now map to the
+-- checklist columns safeguarding_training_cert / paediatric_first_aid_cert (they were silently ignored).
+-- Single-slot uploads (ID front and back, photo, proofs of address, DBS, right to work, NI, update service,
+-- barred list) keep only the latest file; certificates, qualifications, CVs and other uploads keep every file.
+-- Backfilled Lashana Coley's safeguarding_training_cert to 'uploaded'.
+-- See live function public.sync_doc_to_compliance() for the full body.
