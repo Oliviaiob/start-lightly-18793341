@@ -1,4 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { identify, deny } from "./auth.ts";
+import { encodeBase64 } from "jsr:@std/encoding@1/base64";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -7,21 +9,9 @@ const corsHeaders = {
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
 
-// Reliable base64 encoder — works directly on Uint8Array without btoa
+// Base64 encoder (Deno standard library) — works directly on Uint8Array
 function uint8ToBase64(data: Uint8Array): string {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  let result = "";
-  const len = data.length;
-  for (let i = 0; i < len; i += 3) {
-    const b0 = data[i];
-    const b1 = i + 1 < len ? data[i + 1] : 0;
-    const b2 = i + 2 < len ? data[i + 2] : 0;
-    result += chars[b0 >> 2];
-    result += chars[((b0 & 3) << 4) | (b1 >> 4)];
-    result += i + 1 < len ? chars[((b1 & 15) << 2) | (b2 >> 6)] : "=";
-    result += i + 2 < len ? chars[b2 & 63] : "=";
-  }
-  return result;
+  return encodeBase64(data);
 }
 
 // ── Per-document rules ────────────────────────────────────────────────────────
@@ -135,6 +125,10 @@ Extract: referee_name, referee_relationship_to_candidate, is_family_member (true
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
+  // Staff (CRM) or internal callers only: this check can approve compliance items.
+  const caller = await identify(req);
+  if (!caller || (caller.kind === "user" && !caller.isStaff)) return deny(401, "Staff sign-in required");
+
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -175,10 +169,12 @@ Deno.serve(async (req) => {
         // Avoids public-URL restrictions (works even if bucket is private).
         // Extract bucket + path from the stored URL.
         // URL format: https://{project}.supabase.co/storage/v1/object/public/{bucket}/{path}
+        // Handles public (/object/public/), signed (/object/sign/?token=) and authenticated (/object/authenticated/) URLs.
         const urlObj = new URL(doc.file_url);
-        const parts = urlObj.pathname.split("/").filter(Boolean);
-        // parts: ["storage","v1","object","public","{bucket}","{...path}"]
-        const bucketIdx = parts.indexOf("public") + 1;
+        const parts = urlObj.pathname.split("/").filter(Boolean).map((p) => decodeURIComponent(p));
+        const objIdx = parts.indexOf("object");
+        const hasMode = objIdx >= 0 && ["public", "sign", "authenticated"].includes(parts[objIdx + 1] ?? "");
+        const bucketIdx = objIdx >= 0 ? objIdx + (hasMode ? 2 : 1) : parts.indexOf("public") + 1;
         const bucket = parts[bucketIdx] ?? "compliance";
         const storagePath = parts.slice(bucketIdx + 1).join("/");
 

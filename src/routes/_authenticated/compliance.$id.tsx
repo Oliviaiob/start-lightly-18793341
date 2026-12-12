@@ -2,6 +2,7 @@ import { brandHead } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useRef, Fragment } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { openStoredFile } from "@/lib/stored-file-link";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ArrowLeft, CheckCircle, AlertTriangle, Clock, Minus, Circle,
@@ -301,7 +302,7 @@ function ChecklistSection({
           {doc && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
               <FileText className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground/60" />
-              <a href={doc.file_url ?? "#"} target="_blank" rel="noopener noreferrer"
+              <a href={doc.file_url ?? "#"} target="_blank" rel="noopener noreferrer" onClick={(e) => { e.preventDefault(); void openStoredFile(doc.file_url); }}
                 className="truncate hover:text-foreground hover:underline max-w-[280px]">
                 {doc.file_name ?? "Uploaded file"}
               </a>

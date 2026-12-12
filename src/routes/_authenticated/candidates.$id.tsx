@@ -11,6 +11,7 @@ import { getResubmittedDocumentTypes } from "@/lib/resubmitted-documents";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { openStoredFile } from "@/lib/stored-file-link";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -1179,7 +1180,7 @@ function Page() {
                       <ul className="space-y-2">
                         {cvDocs.map(d => (
                           <li key={d.id}>
-                            <a href={d.file_url ?? "#"} target="_blank" rel="noreferrer"
+                            <a href={d.file_url ?? "#"} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); void openStoredFile(d.file_url); }}
                               className="flex items-center gap-3 p-3 rounded-xl bg-muted/40 hover:bg-muted transition-colors">
                               <FileText className="h-4 w-4 text-navy flex-shrink-0" />
                               <div className="min-w-0">
@@ -1196,7 +1197,7 @@ function Page() {
                   }
                   // Fallback: cv_original_url only (manually uploaded from CRM)
                   return (
-                    <a href={c.cv_original_url!} target="_blank" rel="noreferrer"
+                    <a href={c.cv_original_url!} target="_blank" rel="noreferrer" onClick={(e) => { e.preventDefault(); void openStoredFile(c.cv_original_url); }}
                       className="inline-flex items-center gap-2 p-3 rounded-xl bg-muted/40 hover:bg-muted transition-colors">
                       <FileText className="h-4 w-4 text-navy" /> View CV
                     </a>
