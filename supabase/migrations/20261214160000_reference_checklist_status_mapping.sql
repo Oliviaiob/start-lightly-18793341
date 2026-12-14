@@ -1,0 +1,5 @@
+-- Elliot (CTO), 14 Dec 2026. ALREADY APPLIED to the live database (recorded here for history).
+-- sync_reference_to_compliance(): 'requested' used to map to 'pending', which the checklist check constraint
+-- rejects (so sending a reference request failed for real candidates). Now: approved/rejected as before;
+-- a received reference (or uploaded reference document) shows 'uploaded' (awaiting review); otherwise 'not_submitted'.
+-- See the live function for the full body.
