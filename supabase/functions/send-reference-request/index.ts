@@ -118,9 +118,7 @@ Deno.serve(async (req) => {
     }).eq("id", reference_id);
     if (upErr) throw new Error(`Email sent but the reference could not be updated: ${upErr.message}`);
 
-    try {
-      await admin.from("reference_activity_log").insert({ reference_id, event_type: "request_sent", metadata: { to, from_queue: !!from_queue } });
-    } catch { /* activity log is best-effort */ }
+    // "request_sent" is recorded in the activity log by the database (trg_log_reference_activity).
 
     return json({ success: true, delivered: true, short_code: code });
   } catch (err: unknown) {

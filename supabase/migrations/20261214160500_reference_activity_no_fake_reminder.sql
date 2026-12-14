@@ -1,0 +1,3 @@
+-- Elliot (CTO), 14 Dec 2026. ALREADY APPLIED to the live database (recorded here for history).
+-- log_reference_activity(): reminder_stage 99 is the "stop reminders" marker set when a reference is received,
+-- so it is no longer logged as "reminder_sent". Duplicate/incorrect lines on ZZ TEST's test reference removed.
