@@ -1,0 +1,6 @@
+-- Elliot (CTO), 14 Dec 2026. ALREADY APPLIED to the live database (recorded here for history).
+-- public.request_document_checks(candidate_id): runs the advice-only AI check (check-compliance-document) on the
+-- candidate's latest upload per checklist item, using the internal secret inside the database so Sophie never
+-- handles it. public.document_check_results(candidate_id): reads the AI verdicts back next to the current status.
+-- Both SECURITY DEFINER; execute revoked from public/anon/authenticated (agents call them via SQL).
+-- See the live function definitions for the full bodies.
