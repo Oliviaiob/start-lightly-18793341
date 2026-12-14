@@ -267,16 +267,21 @@ Deno.serve(async (req) => {
     }
 
     // Call Claude
-    const systemPrompt = `${rules}
+    const today = new Date().toISOString().slice(0, 10);
+    const systemPrompt = `Today's date is ${today}. Use it when judging expiry and issue dates. Two-digit years on ID documents (e.g. "21 SEP 33") mean 20xx, so 33 = 2033.
+
+${rules}
 
 Respond ONLY with a JSON object in this exact format (no markdown, no explanation outside the JSON):
 {
+  "extracted": { ...key fields extracted from the document... },
+  "reasons": ["Specific reason 1", "Specific reason 2"],
   "status": "verified" | "flagged" | "manual_review",
   "summary": "One sentence plain-English summary of the outcome",
-  "reasons": ["Specific reason 1", "Specific reason 2"],
-  "extracted": { ...key fields extracted from the document... },
   "confidence": 0.0 to 1.0
 }
+
+Before choosing a status, compare every issue and expiry date with today's date.
 
 Use "verified" if the document clearly passes all rules.
 Use "flagged" if the document fails one or more rules.
@@ -307,8 +312,8 @@ Use "manual_review" if you cannot determine pass/fail from the content provided 
         method: "POST",
         headers: anthropicHeaders,
         body: JSON.stringify({
-          model: "claude-haiku-4-5-20251001",
-          max_tokens: 1024,
+          model: "claude-sonnet-5-5",
+          max_tokens: 2048,
           system: systemPrompt,
           messages: [{ role: "user", content: messageContent }],
         }),
@@ -317,7 +322,7 @@ Use "manual_review" if you cannot determine pass/fail from the content provided 
       const anthropicData = await anthropicRes.json();
 
       // Parse JSON from response — handle Anthropic errors gracefully
-      const rawText = anthropicData.content?.[0]?.text;
+      const rawText = (anthropicData.content ?? []).find((b: any) => b?.type === "text")?.text;
       if (!rawText) {
         // Anthropic returned an error or empty content — fall back to manual review
         const errMsg = anthropicData.error?.message ?? "AI returned no content";
@@ -325,7 +330,8 @@ Use "manual_review" if you cannot determine pass/fail from the content provided 
         result = { status: "manual_review", summary: `Manual review required: ${errMsg}`, reasons: [], extracted: {}, confidence: 0 };
       } else {
         try {
-          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+          const fenced = rawText.match(/```(?:json)?\s*([\s\S]*?)```/);
+          const jsonMatch = (fenced ? fenced[1] : rawText).match(/\{[\s\S]*\}/);
           result = JSON.parse(jsonMatch ? jsonMatch[0] : rawText);
         } catch {
           result = { status: "manual_review", summary: "Could not parse AI response", reasons: [rawText], extracted: {}, confidence: 0 };
@@ -347,6 +353,7 @@ Use "manual_review" if you cannot determine pass/fail from the content provided 
           ...existing,
           [document_type]: {
             ...result,
+            checked_by: "Sophie (AI)",
             checked_at: new Date().toISOString(),
           },
         };
@@ -355,13 +362,8 @@ Use "manual_review" if you cannot determine pass/fail from the content provided 
           .update({ ai_results: updated })
           .eq("id", checklist.id);
 
-        // Auto-update item status based on AI result
-        if (result.status === "verified" || result.status === "flagged") {
-          await supabase
-            .from("compliance_checklists")
-            .update({ [document_type]: result.status === "verified" ? "approved" : "rejected" } as any)
-            .eq("id", checklist.id);
-        }
+        // The AI result is a recommendation only. Item status (approved / rejected / not required) is set by a human
+        // in the CRM; the database also blocks non-human approvals (trg_0_compliance_status_human_only).
       }
     }
 

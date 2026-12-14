@@ -212,9 +212,20 @@ function ItemStatusIcon({ status }: { status: string | null }) {
 function deriveWorkflowState(
   item: (typeof CHECKLIST_ITEMS)[number],
   status: string,
-  hasDoc: boolean
+  hasDoc: boolean,
+  aiResult?: { status?: string; summary?: string } | null
 ): DerivedWorkflowState {
   const isRef = item.key.includes("reference");
+  // Sophie's AI check is a recommendation only; a person sets the status.
+  if (aiResult?.status && hasDoc && (status === "uploaded" || status === "pending" || status === "not_submitted")) {
+    const verdict = aiResult.status === "verified" ? "AI pass" : aiResult.status === "flagged" ? "AI fail" : "AI unsure, check manually";
+    return {
+      waitingOn: "Manager",
+      nextAction: `Review Sophie's check and set the ${item.label.toLowerCase()} status`,
+      aiRecommendation: aiResult.summary ? `${verdict}: ${aiResult.summary}` : verdict,
+      priority: aiResult.status === "flagged" ? 2 : 3,
+    };
+  }
   switch (status) {
     case "approved": case "not_required":
       return { waitingOn: "System", nextAction: "No action required", aiRecommendation: "No action required", priority: 9 };
@@ -335,15 +346,15 @@ function ChecklistSection({
                   <div className="flex items-center gap-2 flex-wrap">
                     {aiResult.status === "flagged" ? (
                       <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-red-100 text-red-700">
-                        <AlertTriangle className="h-3 w-3" /> Flagged
+                        <AlertTriangle className="h-3 w-3" /> AI fail
                       </span>
                     ) : aiResult.status === "manual_review" ? (
                       <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">
-                        <Clock className="h-3 w-3" /> Manual Review
+                        <Clock className="h-3 w-3" /> AI unsure
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10px] font-semibold bg-green-100 text-green-700">
-                        <CheckCircle className="h-3 w-3" /> Checked
+                        <CheckCircle className="h-3 w-3" /> AI pass
                       </span>
                     )}
                     <span className="text-[11px] text-muted-foreground">
@@ -405,7 +416,7 @@ function ChecklistSection({
         <WorkflowPanel
           state={workflowState}
           activity={workflowActivity}
-          derived={deriveWorkflowState(item, status, !!doc)}
+          derived={deriveWorkflowState(item, status, !!doc, aiResult)}
           onUpdate={onWorkflowUpdate}
           onLogActivity={onWorkflowLog}
           agent="sophie"

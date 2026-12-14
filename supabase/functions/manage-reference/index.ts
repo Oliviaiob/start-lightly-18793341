@@ -73,6 +73,13 @@ serve(async (req) => {
       });
     };
 
+    // Approving, rejecting or resetting a reference is a human decision (not an AI agent or system call).
+    if (["approve", "reject", "reset_approval"].includes(action)) {
+      if (caller.kind !== "user") return deny(403, "Only a person can approve or reject references");
+      const { data: who } = await admin.from("profiles").select("is_ai").eq("id", caller.userId).maybeSingle();
+      if (who?.is_ai) return deny(403, "Only a person can approve or reject references");
+    }
+
     switch (action) {
       case "manual_upload": {
         if (!file) throw new Error("file required");
