@@ -3003,7 +3003,8 @@ function ReferenceRow({
     if (r.approval_status === "approved") return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Approved</span>;
     if (r.approval_status === "rejected") return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Rejected</span>;
     if (r.status === "received" || r.received_at) return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">Received</span>;
-    if (r.requested_at) return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">Chasing</span>;
+    if (r.requested_at && (r.reminder_stage ?? 0) > 0 && (r.reminder_stage ?? 0) < 99) return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">Chasing</span>;
+    if (r.requested_at) return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">Sent</span>;
     return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Pending Send</span>;
   })();
 

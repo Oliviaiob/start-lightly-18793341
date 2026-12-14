@@ -2437,8 +2437,10 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
                       <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-semibold bg-green-100 text-green-700">Received</span>
                     ) : isPending ? (
                       <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700">Pending Send</span>
-                    ) : (
+                    ) : stage > 0 && stage < 99 ? (
                       <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">Chasing</span>
+                    ) : (
+                      <span className="inline-flex items-center h-5 px-2 rounded-full text-[10px] font-semibold bg-sky-100 text-sky-700">Sent</span>
                     )}
 
                     {/* Send / Resend */}
