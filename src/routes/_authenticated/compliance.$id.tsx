@@ -209,6 +209,15 @@ function ItemStatusIcon({ status }: { status: string | null }) {
 
 // ── Checklist Item Section ────────────────────────────────────────────────────
 
+// The candidate app saves some uploads under a different name from the checklist item.
+const DOC_TYPE_ALIASES: Record<string, string[]> = {
+  safeguarding_training_cert: ["safeguarding_certificate"],
+  paediatric_first_aid_cert: ["paediatric_certificate"],
+};
+function docMatchesItem(docType: string | null | undefined, key: string): boolean {
+  return docType === key || (DOC_TYPE_ALIASES[key]?.includes(docType ?? "") ?? false);
+}
+
 function deriveWorkflowState(
   item: (typeof CHECKLIST_ITEMS)[number],
   status: string,
@@ -1134,7 +1143,7 @@ function Page() {
   };
 
   const handleRemove = async (key: ChecklistKey) => {
-    const doc = docs.find((d) => d.document_type === key);
+    const doc = docs.find((d) => docMatchesItem(d.document_type, key));
     if (!doc) return;
     const confirmed = window.confirm(`Remove ${doc.file_name ?? "this document"}? You can upload a replacement after.`);
     if (!confirmed) return;
@@ -1266,7 +1275,7 @@ function Page() {
 
   const runAiCheck = async (key: ChecklistKey) => {
     setSavingItem(key);
-    const doc = docs.find((d) => d.document_type === key);
+    const doc = docs.find((d) => docMatchesItem(d.document_type, key));
     // Text-only checks don't need an uploaded document
     const textOnlyKeys = ["right_to_work", "ni_number_check"];
     if (!doc && !textOnlyKeys.includes(key)) {
@@ -1531,7 +1540,7 @@ function Page() {
         }
 
         // Latest doc for this item type
-        const doc = docs.find((d) => d.document_type === item.key) ?? null;
+        const doc = docs.find((d) => docMatchesItem(d.document_type, item.key)) ?? null;
         const resubmittedTypes = getResubmittedDocumentTypes(docs.map((d) => ({ ...d, candidate_id: id })));
         const aiResult = checklist?.ai_results?.[item.key] ?? null;
         const note = notes[item.key] ?? "";
@@ -1902,7 +1911,7 @@ function buildBlockers(
   const addDocBlocker = (key: string, label: string, urgent = false) => {
     const status = checklist?.[key] ?? "not_submitted";
     if (status === "approved" || status === "not_required") return;
-    const doc = docs.find(d => d.document_type === key);
+    const doc = docs.find(d => docMatchesItem(d.document_type, key));
     if (status === "rejected") {
       blockers.push({ label, status, detail: "Document rejected — candidate needs to resubmit.", nextAction: "Contact candidate to resubmit", urgent: true });
     } else if (doc) {
