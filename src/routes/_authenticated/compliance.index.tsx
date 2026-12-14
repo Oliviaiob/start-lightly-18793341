@@ -40,6 +40,10 @@ const DOC_LABELS: Record<string, string> = {
   qualification_certificates: "Qualification Certificate",
   paediatric_first_aid_cert: "Paediatric First Aid",
   safeguarding_training_cert: "Safeguarding Certificate",
+  safeguarding_certificate: "Safeguarding Certificate",
+  paediatric_certificate: "Paediatric First Aid",
+  qualification_certificate: "Qualification Certificate",
+  training_certificate: "Other Training Certificate",
   cv: "CV",
   signature: "Signature",
 };
