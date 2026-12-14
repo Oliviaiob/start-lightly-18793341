@@ -1,0 +1,6 @@
+-- Elliot (CTO), 14 Dec 2026. ALREADY APPLIED to the live database (recorded here for history).
+-- Email the owner alert contacts (hello@burrostaffing.co.uk) once when a referee submits a reference,
+-- including Sophie's automatic AI verdict and a CRM link. Fires when the AI review finishes
+-- (trg_reference_received_alert on references); cron 'reference-received-alert-sweep' (every 15 min) sends it
+-- without a verdict if the AI review never completes. Functions: queue_reference_received_alert(uuid),
+-- trg_reference_received_alert(), sweep_reference_received_alerts(). See the live definitions for full bodies.
