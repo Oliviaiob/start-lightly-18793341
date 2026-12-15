@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { TEMP_STATUS_OPTIONS, PERM_STATUS_OPTIONS, tempStatusLabel, permStatusLabel } from "@/lib/candidate-status";
 import { CANDIDATE_SECTORS } from "@/lib/candidate-sectors";
 import { WORK_TYPE_FILTER_OPTIONS } from "@/lib/fields-of-work";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
@@ -37,6 +38,7 @@ type Candidate = {
   candidate_type: string | null;
   status_temp: string | null;
   qualification_level: string | null;
+  is_unqualified?: boolean | null;
   fields_of_work: string[] | null;
   drives: boolean | null;
   current_position: string | null;
@@ -153,7 +155,7 @@ function Page() {
       let query = supabase
         .from("candidates")
         .select(
-          "id,first_name,last_name,email,town,postcode,candidate_type,status_temp,qualification_level,fields_of_work,drives,current_position,current_employer,is_starred,updated_at,created_at,dbs_verified,right_to_work_verified,contract_agreed,compliance_checklists(proof_of_id,passport_photo,proof_of_address_1,right_to_work,ni_number_check,dbs_certificate,childrens_barred_list,safeguarding_training_cert,work_reference_1,work_reference_2)",
+          "id,first_name,last_name,email,town,postcode,candidate_type,status_temp,qualification_level,is_unqualified,fields_of_work,drives,current_position,current_employer,is_starred,updated_at,created_at,dbs_verified,right_to_work_verified,contract_agreed,compliance_checklists(proof_of_id,passport_photo,proof_of_address_1,right_to_work,ni_number_check,dbs_certificate,childrens_barred_list,safeguarding_training_cert,work_reference_1,work_reference_2)",
         ).is("archived_at", null)
         .in("candidate_type", ["temp", "both"])
         .order("updated_at", { ascending: false })
@@ -293,7 +295,7 @@ function Page() {
           </button>
 
           <FilterSelect value={tempStatus} onChange={setTempStatus} placeholder="Status"
-            options={tempStatuses.map((s) => ({ value: s, label: s }))} />
+            options={TEMP_STATUS_OPTIONS} />
 
           <FilterSelect value={qual} onChange={setQual} placeholder="Qualification"
             options={qualifications.map((s) => ({ value: s, label: s }))} />
@@ -380,10 +382,10 @@ function Page() {
                       </td>
                       <td className="py-3 px-3">
                         {r.status_temp
-                          ? <StatusPill label={r.status_temp} />
+                          ? <StatusPill label={tempStatusLabel(r.status_temp)} />
                           : <span className="text-xs text-muted-foreground">—</span>}
                       </td>
-                      <td className="py-3 px-3 text-xs">{fmtQual(r.qualification_level)}</td>
+                      <td className="py-3 px-3 text-xs">{r.is_unqualified ? "Unqualified" : fmtQual(r.qualification_level)}</td>
                       <td className="py-3 px-3">
                         <div className="text-xs">
                           <div className="font-medium">{r.town || "—"}</div>

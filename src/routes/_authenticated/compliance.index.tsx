@@ -136,11 +136,10 @@ function WelcomeCallIcon({ date }: { date: string | null }) {
 }
 
 const STATUS_META: Record<string, { label: string; dot: string; text: string; bg: string }> = {
-  pending_compliance:     { label: "Pending",     dot: "bg-amber-400",  text: "text-amber-700",  bg: "bg-amber-100"  },
-  compliance_in_progress: { label: "In Progress", dot: "bg-blue-400",   text: "text-blue-700",   bg: "bg-blue-100"   },
-  compliance_review:      { label: "Review",      dot: "bg-purple-400", text: "text-purple-700", bg: "bg-purple-100" },
+  pending:                { label: "Pending",     dot: "bg-amber-400",  text: "text-amber-700",  bg: "bg-amber-100"  },
   active:                 { label: "Active",      dot: "bg-green-500",  text: "text-green-700",  bg: "bg-green-100"  },
   inactive:               { label: "Inactive",    dot: "bg-muted-foreground/40", text: "text-muted-foreground", bg: "bg-muted" },
+  blocked:                { label: "Blocked",     dot: "bg-red-500",    text: "text-red-700",    bg: "bg-red-100"    },
 };
 
 function StatusBadge({ status }: { status: string | null }) {
@@ -156,14 +155,14 @@ function StatusBadge({ status }: { status: string | null }) {
 // ── QUAL options ──────────────────────────────────────────────────────────────
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-type FilterKey = "all" | "pending_compliance" | "compliance_in_progress" | "compliance_review" | "active";
+type FilterKey = "all" | "pending" | "active" | "inactive" | "blocked";
 
 const STAT_TILES: { key: FilterKey; label: string; dotClass: string; textClass: string; borderClass: string }[] = [
   { key: "all",                    label: "All",         dotClass: "bg-navy",          textClass: "text-navy",          borderClass: "border-navy/20"    },
-  { key: "pending_compliance",     label: "Pending",     dotClass: "bg-amber-400",     textClass: "text-amber-400",     borderClass: "border-amber-200"  },
-  { key: "compliance_in_progress", label: "In Progress", dotClass: "bg-blue-400",      textClass: "text-blue-700",      borderClass: "border-blue-200"   },
-  { key: "compliance_review",      label: "Review",      dotClass: "bg-purple-400",    textClass: "text-purple-700",    borderClass: "border-purple-200" },
+  { key: "pending",                label: "Pending",     dotClass: "bg-amber-400",     textClass: "text-amber-400",     borderClass: "border-amber-200"  },
   { key: "active",                 label: "Active",      dotClass: "bg-green-500",     textClass: "text-green-700",     borderClass: "border-green-200"  },
+  { key: "inactive",               label: "Inactive",    dotClass: "bg-muted-foreground/40", textClass: "text-muted-foreground", borderClass: "border-muted" },
+  { key: "blocked",                label: "Blocked",     dotClass: "bg-red-500",       textClass: "text-red-700",       borderClass: "border-red-200"    },
 ];
 
 function Page() {
@@ -265,7 +264,7 @@ function Page() {
   useEffect(() => { load(); }, []);
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: candidates.length, pending_compliance: 0, compliance_in_progress: 0, compliance_review: 0, active: 0 };
+    const c: Record<string, number> = { all: candidates.length, pending: 0, active: 0, inactive: 0, blocked: 0 };
     candidates.forEach((cand) => { const s = cand.status_temp ?? ""; if (c[s] !== undefined) c[s]++; });
     return c;
   }, [candidates]);

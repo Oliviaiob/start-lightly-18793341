@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { TEMP_STATUS_OPTIONS, PERM_STATUS_OPTIONS, tempStatusLabel, permStatusLabel } from "@/lib/candidate-status";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Send, MessageSquare, Search, Phone, Mail, MessageCircle, CheckCheck, X, ChevronRight, SquarePen, Smartphone } from "lucide-react";
@@ -439,7 +440,7 @@ function CandidateDrawer({ candidateId, onClose }: { candidateId: string; onClos
               <div className="text-[11px] uppercase tracking-widest font-semibold text-muted-foreground mb-1">Status</div>
               <DrawerRow label="Type" value={typeLabel(candidate.candidate_type)} />
               {(candidate.candidate_type === "perm" || candidate.candidate_type === "both") && <DrawerRow label="Perm status" value={candidate.status_perm ?? "—"} />}
-              {(candidate.candidate_type === "temp" || candidate.candidate_type === "both") && <DrawerRow label="Temp status" value={candidate.status_temp ?? "—"} />}
+              {(candidate.candidate_type === "temp" || candidate.candidate_type === "both") && <DrawerRow label="Temp status" value={tempStatusLabel(candidate.status_temp)} />}
               <DrawerRow label="DBS" value={candidate.has_dbs ? "✓ Valid DBS" : "No DBS"} />
             </div>
             {candidate.available_days && candidate.available_days.length > 0 && (

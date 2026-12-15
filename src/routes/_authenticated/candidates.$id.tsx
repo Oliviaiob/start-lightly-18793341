@@ -1,4 +1,5 @@
 import { setCandidateArchived } from "@/lib/candidate-archive.functions";
+import { TEMP_STATUS_OPTIONS, PERM_STATUS_OPTIONS, tempStatusLabel, permStatusLabel } from "@/lib/candidate-status";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -266,12 +267,7 @@ type Reference = {
   response_submitted_at: string | null;
 };
 
-const STATUS_OPTIONS = [
-  { value: "not_contacted", label: "Not Contacted" },
-  { value: "active",        label: "Active"        },
-  { value: "placed",        label: "Placed"        },
-  { value: "inactive",      label: "Inactive"      },
-];
+const STATUS_OPTIONS = PERM_STATUS_OPTIONS;
 
 function initials(f?: string | null, l?: string | null) {
   return `${f?.[0] || ""}${l?.[0] || ""}`.toUpperCase() || "?";
@@ -554,7 +550,8 @@ function Page() {
   const type = (c?.candidate_type || "").toLowerCase();
   const isPerm = type.includes("perm") || type.includes("both");
   const isTemp = type.includes("temp") || type.includes("both");
-  const displayStatus = (isPerm ? c?.status_perm : c?.status_temp) || "not_contacted";
+  const displayStatus = isPerm ? (c?.status_perm || "not_contacted") : (c?.status_temp || "pending");
+  const statusOptions = isPerm ? PERM_STATUS_OPTIONS : TEMP_STATUS_OPTIONS;
 
   const setStatus = (s: string) => {
     if (isPerm) patch({ status_perm: s });
@@ -738,7 +735,7 @@ function Page() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {STATUS_OPTIONS.map((s) => (
+                    {statusOptions.map((s) => (
                       <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
                     ))}
                   </SelectContent>

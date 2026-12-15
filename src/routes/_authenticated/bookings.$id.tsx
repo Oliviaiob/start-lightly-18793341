@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { TEMP_STATUS_OPTIONS, PERM_STATUS_OPTIONS, tempStatusLabel, permStatusLabel } from "@/lib/candidate-status";
 import { candidateClientName } from "@/lib/client-names";
 import { normalizeRoleTitle } from "@/lib/booking-role-title";
 import { formatBookingLocation } from "@/lib/booking-location";
@@ -337,7 +338,7 @@ function CandidateDrawer({ candidateId, onClose }: { candidateId: string | null;
             <div className="rounded-xl bg-muted/30 p-4 space-y-2">
               <div className="text-[11px] uppercase tracking-widest font-semibold text-muted-foreground mb-1">Status</div>
               <Row label="Type" value={candidate.candidate_type === "temp" ? "Temp" : candidate.candidate_type === "perm" ? "Permanent" : candidate.candidate_type ?? "—"} />
-              {isTemp && <Row label="Temp status" value={candidate.status_temp ?? "—"} />}
+              {isTemp && <Row label="Temp status" value={tempStatusLabel(candidate.status_temp)} />}
               <Row label="DBS" value={candidate.has_dbs ? "✓ Valid DBS" : "No DBS"} />
             </div>
             {isTemp && (

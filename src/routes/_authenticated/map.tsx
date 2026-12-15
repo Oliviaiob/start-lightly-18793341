@@ -54,7 +54,7 @@ function isActive(c: MapCandidate) {
   return c.status_temp === "active";
 }
 
-// Star SVG icon — teal for active, purple for pending_compliance
+// Star SVG icon — teal for active, purple for pending
 function starIconHtml(active: boolean) {
   const color = active ? "var(--primary)" : "var(--brand-accent)";
   const shadow = active ? "0 2px 8px rgba(0,229,200,0.5)" : "0 2px 8px rgba(124,58,237,0.5)";
@@ -233,7 +233,7 @@ function Page() {
         .from("candidates")
         .select("id,first_name,last_name,phone,postcode,town,qualification_level,status_temp,dbs_verified,right_to_work_verified,latitude,longitude").is("archived_at", null)
         .eq("candidate_type", "temp")
-        .in("status_temp", ["active", "pending_compliance"]),
+        .in("status_temp", ["active", "pending"]),
       supabase
         .from("clients")
         .select("id,company_name,postcode,address,client_type,status,latitude,longitude")]);

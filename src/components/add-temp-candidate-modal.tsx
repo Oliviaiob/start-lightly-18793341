@@ -87,7 +87,7 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
   const saveFromForm=async()=>{
     if(!full.first_name||!full.last_name||!full.email){toast.error("First name, last name and email are required");return;}
     setSaving(true);
-    const{data:cand,error}=await supabase.from("candidates").insert({first_name:full.first_name,last_name:full.last_name,email:full.email||null,phone:full.phone||null,date_of_birth:full.date_of_birth||null,ni_number:full.ni_number||null,qualification_level:full.qualification_level==="__none__"?null:full.qualification_level,address_line1:full.address_line_1||null,city:full.city||null,postcode:full.postcode||null,experience_summary:full.experience_summary||null,has_dbs:full.has_dbs,dbs_update_service:full.dbs_update_service,dbs_certificate_number:full.dbs_certificate_number||null,preferred_fields:full.preferred_fields.length?full.preferred_fields:null,available_days:full.available_days.length?full.available_days:null,shift_types_available:full.shift_types_available.length?full.shift_types_available:null,candidate_type:"temp",status_temp:"pending_compliance"}).select("id").single();
+    const{data:cand,error}=await supabase.from("candidates").insert({first_name:full.first_name,last_name:full.last_name,email:full.email||null,phone:full.phone||null,date_of_birth:full.date_of_birth||null,ni_number:full.ni_number||null,qualification_level:full.qualification_level==="__none__"?null:full.qualification_level,address_line1:full.address_line_1||null,city:full.city||null,postcode:full.postcode||null,experience_summary:full.experience_summary||null,has_dbs:full.has_dbs,dbs_update_service:full.dbs_update_service,dbs_certificate_number:full.dbs_certificate_number||null,preferred_fields:full.preferred_fields.length?full.preferred_fields:null,available_days:full.available_days.length?full.available_days:null,shift_types_available:full.shift_types_available.length?full.shift_types_available:null,candidate_type:"temp",status_temp:"pending"}).select("id").single();
     if(error){toast.error("Failed: "+error.message);setSaving(false);return;}
     await createChecklist(cand.id);
     const genCode=()=>Math.random().toString(36).slice(2,8).toUpperCase();
@@ -104,7 +104,7 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
   const saveManual=async()=>{
     if(!form.first_name||!form.last_name||!form.email){toast.error("Name and email required");return;}
     setSaving(true);
-    const{data,error}=await supabase.from("candidates").insert({first_name:form.first_name,last_name:form.last_name,email:form.email||null,phone:form.phone||null,date_of_birth:form.date_of_birth||null,ni_number:form.ni_number||null,qualification_level:form.qualification_level==="__none__"?null:form.qualification_level,address_line1:form.address_line_1||null,city:form.city||null,postcode:form.postcode||null,candidate_type:"temp",status_temp:"pending_compliance"}).select("id").single();
+    const{data,error}=await supabase.from("candidates").insert({first_name:form.first_name,last_name:form.last_name,email:form.email||null,phone:form.phone||null,date_of_birth:form.date_of_birth||null,ni_number:form.ni_number||null,qualification_level:form.qualification_level==="__none__"?null:form.qualification_level,address_line1:form.address_line_1||null,city:form.city||null,postcode:form.postcode||null,candidate_type:"temp",status_temp:"pending"}).select("id").single();
     if(error){toast.error("Failed: "+error.message);setSaving(false);return;}
     await createChecklist(data.id);
     toast.success("Candidate created");setSaving(false);onCreated();
@@ -113,7 +113,7 @@ export function AddTempCandidateModal({ open, onClose, onCreated }: {
   const saveConvert=async()=>{
     if(!selectedPerm){toast.error("Select a candidate");return;}
     setSaving(true);
-    await supabase.from("candidates").update({candidate_type:"both",status_temp:"pending_compliance"}).eq("id",selectedPerm.id);
+    await supabase.from("candidates").update({candidate_type:"both",status_temp:"pending"}).eq("id",selectedPerm.id);
     await createChecklist(selectedPerm.id);
     toast.success(`${selectedPerm.name} added to temp compliance`);setSaving(false);onCreated();
   };

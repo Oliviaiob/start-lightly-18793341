@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { TEMP_STATUS_OPTIONS, PERM_STATUS_OPTIONS, tempStatusLabel, permStatusLabel } from "@/lib/candidate-status";
 import { CANDIDATE_SECTORS } from "@/lib/candidate-sectors";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -566,7 +567,7 @@ function CandidateDrawer({ candidateId, onClose }: { candidateId: string | null;
                 <Row label="Perm status" value={candidate.status_perm ?? "—"} />
               )}
               {(candidate.candidate_type === "temp" || candidate.candidate_type === "both") && (
-                <Row label="Temp status" value={candidate.status_temp ?? "—"} />
+                <Row label="Temp status" value={tempStatusLabel(candidate.status_temp)} />
               )}
               <Row label="DBS" value={candidate.has_dbs ? "✓ Valid DBS" : "No DBS"} />
             </div>

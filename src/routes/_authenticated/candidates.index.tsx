@@ -1,4 +1,5 @@
 import { brandHead } from "@/lib/brand";
+import { TEMP_STATUS_OPTIONS, PERM_STATUS_OPTIONS, tempStatusLabel, permStatusLabel } from "@/lib/candidate-status";
 import { CANDIDATE_SECTORS } from "@/lib/candidate-sectors";
 import { WORK_TYPE_FILTER_OPTIONS } from "@/lib/fields-of-work";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
@@ -223,7 +224,7 @@ function Page() {
         if (type === "perm" && !t.includes("perm") && !t.includes("both")) return false;
         if (type === "temp" && !t.includes("temp") && !t.includes("both")) return false;
       }
-      if (permStatus !== ALL && r.status_perm !== permStatus) return false;
+      if (permStatus !== ALL && (r.status_perm || "not_contacted") !== permStatus) return false;
       if (tempStatus !== ALL && r.status_temp !== tempStatus) return false;
       if (qual !== ALL && r.qualification_level !== qual) return false;
       if (field !== ALL && !(r.fields_of_work || []).includes(field)) return false;
@@ -340,11 +341,8 @@ function Page() {
             { value: "temp", label: "Temp" },
           ]} />
 
-          <FilterSelect value={permStatus} onChange={setPermStatus} placeholder="Perm Status"
-            options={permStatuses.map((s) => ({ value: s, label: s }))} />
-
-          <FilterSelect value={tempStatus} onChange={setTempStatus} placeholder="Temp Status"
-            options={tempStatuses.map((s) => ({ value: s, label: s }))} />
+          <FilterSelect value={permStatus} onChange={setPermStatus} placeholder="Status"
+            options={PERM_STATUS_OPTIONS} />
 
           <FilterSelect value={qual} onChange={setQual} placeholder="Qualification"
             options={qualifications.map((s) => ({ value: s, label: s }))} />
@@ -456,11 +454,7 @@ function Page() {
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex flex-wrap gap-1">
-                          {r.status_perm && <StatusPill label={r.status_perm} tone="navy" />}
-                          {r.status_temp && <StatusPill label={r.status_temp} tone="teal" />}
-                          {!r.status_perm && !r.status_temp && (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
+                          <StatusPill label={permStatusLabel(r.status_perm)} tone="navy" />
                         </div>
                       </td>
                       <td className="py-3 px-3 text-xs">

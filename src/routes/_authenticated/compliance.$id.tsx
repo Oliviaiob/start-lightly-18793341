@@ -61,11 +61,10 @@ const STATUS_OPTIONS: { value: ItemStatus; label: string }[] = [
 ];
 
 const OVERALL_STATUS_OPTIONS = [
-  { value: "pending_compliance",     label: "Pending"     },
-  { value: "compliance_in_progress", label: "In Progress" },
-  { value: "compliance_review",      label: "Review"      },
-  { value: "active",                 label: "Active"      },
-  { value: "inactive",               label: "Inactive"    },
+  { value: "pending",  label: "Pending"  },
+  { value: "active",   label: "Active"   },
+  { value: "inactive", label: "Inactive" },
+  { value: "blocked",  label: "Blocked"  },
 ];
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -773,7 +772,7 @@ function Page() {
   const [references, setReferences] = useState<ReferenceRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingItem, setSavingItem] = useState<string | null>(null);
-  const [overallStatus, setOverallStatus] = useState<string>("pending_compliance");
+  const [overallStatus, setOverallStatus] = useState<string>("pending");
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [lastMessage, setLastMessage] = useState<{ content: string; direction: string; created_at: string } | null>(null);
   const [workflowStates, setWorkflowStates] = useState<WorkflowStateData[]>([]);
@@ -836,7 +835,7 @@ function Page() {
     if (candRes.error) { toast.error("Candidate not found"); setLoading(false); return; }
     const cand = candRes.data as Candidate | null;
     setCandidate(cand);
-    setOverallStatus(cand?.status_temp ?? "pending_compliance");
+    setOverallStatus(cand?.status_temp ?? "pending");
 
     const cl = clRes.data as any;
     if (cl) {
