@@ -3,7 +3,8 @@
 //   whoami       - confirm a Burro login belongs to a human admin (Olivia), for Command Centre sign-in
 //   email_draft  - put a Burro agent's email into the outbox as pending_approval (never sent without Olivia)
 //   owner_alert  - email Olivia's alert contacts (e.g. "Sophie needs your decision")
-// Every call must carry the shared bridge secret, which exists only in the two projects' function secrets.
+// Every call must carry the shared bridge password. The Command Centre keeps the password in its Vault; Burro keeps
+// only its SHA-256 fingerprint (system_settings 'cc_bridge_secret_sha256'), so the password exists in one place only.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -19,19 +20,17 @@ function sameSecret(a: string, b: string) {
   return diff === 0;
 }
 
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  // Read the shared password on every request, so a newly saved value takes effect straight away.
-  const SECRET = (Deno.env.get("CC_BRIDGE_SECRET") ?? "").trim();
   const sent = (req.headers.get("x-cc-bridge-secret") ?? "").trim();
-  if (!SECRET || !sameSecret(sent, SECRET)) {
-    // Diagnostics only: lengths, never values.
-    console.warn(`[cc-bridge] rejected: configured=${SECRET.length > 0} configured_len=${SECRET.length} sent_len=${sent.length}`);
-    return json({ error: "Unauthorized" }, 401);
-  }
+  const { data: fp } = await db.from("system_settings").select("value").eq("key", "cc_bridge_secret_sha256").maybeSingle();
+  const expected = typeof fp?.value === "string" ? fp.value : "";
+  const sentHash = sent ? hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sent))) : "";
+  if (!expected || !sameSecret(sentHash, expected)) return json({ error: "Unauthorized" }, 401);
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
 
