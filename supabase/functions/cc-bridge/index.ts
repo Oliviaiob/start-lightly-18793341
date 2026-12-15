@@ -3,6 +3,7 @@
 //   whoami       - confirm a Burro login belongs to a human admin (Olivia), for Command Centre sign-in
 //   email_draft  - put a Burro agent's email into the outbox as pending_approval (never sent without Olivia)
 //   owner_alert  - email Olivia's alert contacts (e.g. "Sophie needs your decision")
+//   agent_status - the agent's pause switch (agent_status table, the single source of truth)
 // Every call must carry the shared bridge password. The Command Centre keeps the password in its Vault; Burro keeps
 // only its SHA-256 fingerprint (system_settings 'cc_bridge_secret_sha256'), so the password exists in one place only.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -41,6 +42,15 @@ Deno.serve(async (req) => {
     if (error || !data.user) return json({ ok: false });
     const { data: human } = await db.rpc("is_human_admin", { p_uid: data.user.id });
     return json({ ok: human === true, user_id: data.user.id, email: data.user.email });
+  }
+
+  if (b.action === "agent_status") {
+    const agent = str(b.agent_id, 40);
+    if (!agent) return json({ error: "Missing agent" }, 400);
+    const { data, error } = await db.from("agent_status").select("execution_status").eq("agent_id", agent).maybeSingle();
+    if (error) { console.error("[cc-bridge] agent_status", error); return json({ error: "Could not check" }, 500); }
+    // Agents without a row (e.g. IO agents) have no Burro pause switch: active.
+    return json({ ok: true, execution_status: data?.execution_status ?? "active" });
   }
 
   if (b.action === "email_draft") {
