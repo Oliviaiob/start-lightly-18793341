@@ -26,7 +26,12 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   // Read the shared password on every request, so a newly saved value takes effect straight away.
   const SECRET = (Deno.env.get("CC_BRIDGE_SECRET") ?? "").trim();
-  if (!SECRET || !sameSecret((req.headers.get("x-cc-bridge-secret") ?? "").trim(), SECRET)) return json({ error: "Unauthorized" }, 401);
+  const sent = (req.headers.get("x-cc-bridge-secret") ?? "").trim();
+  if (!SECRET || !sameSecret(sent, SECRET)) {
+    // Diagnostics only: lengths, never values.
+    console.warn(`[cc-bridge] rejected: configured=${SECRET.length > 0} configured_len=${SECRET.length} sent_len=${sent.length}`);
+    return json({ error: "Unauthorized" }, 401);
+  }
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
 
