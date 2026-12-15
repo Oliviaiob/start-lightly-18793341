@@ -9,7 +9,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
 });
-const SECRET = Deno.env.get("CC_BRIDGE_SECRET") ?? "";
+const SECRET = (Deno.env.get("CC_BRIDGE_SECRET") ?? "").trim();
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 
@@ -25,7 +25,7 @@ const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (!SECRET || !sameSecret(req.headers.get("x-cc-bridge-secret") ?? "", SECRET)) return json({ error: "Unauthorized" }, 401);
+  if (!SECRET || !sameSecret((req.headers.get("x-cc-bridge-secret") ?? "").trim(), SECRET)) return json({ error: "Unauthorized" }, 401);
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: "Bad request" }, 400); }
 
