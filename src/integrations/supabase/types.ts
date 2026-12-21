@@ -4222,6 +4222,17 @@ export type Database = {
         Args: { p_outbox_id?: string }
         Returns: undefined
       }
+      document_check_results: {
+        Args: { p_candidate_id: string }
+        Returns: {
+          ai_verdict: string
+          checked_at: string
+          current_status: string
+          item: string
+          reasons: Json
+          summary: string
+        }[]
+      }
       generate_short_code: { Args: Record<PropertyKey, never>; Returns: string }
       get_internal_secret: { Args: Record<PropertyKey, never>; Returns: string }
       get_reference_by_token: {
@@ -4302,6 +4313,14 @@ export type Database = {
       is_owner_alert: {
         Args: { p_item_type: string; p_label: string; p_recipient_type: string }
         Returns: boolean
+      }
+      request_document_checks: {
+        Args: { p_candidate_id: string }
+        Returns: {
+          file_name: string
+          item: string
+          request_id: number
+        }[]
       }
       testing_mode_on: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
