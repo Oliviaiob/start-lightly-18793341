@@ -135,7 +135,8 @@ serve(async (req) => {
           additional_comments: ref.response_additional_comments,
         };
 
-        const prompt = `You are reviewing a ${ref.ref_type} reference for ${candidateName} from referee ${ref.referee_name} (${ref.company_name ?? "no company"}). Assess suitability for childcare work. Return strict JSON only: {"verdict":"pass"|"flag"|"fail","summary":"1-2 sentence summary","concerns":["..."],"strengths":["..."]}. Reference data: ${JSON.stringify(responseContext)}`;
+        const prompt = `Today's date is ${new Date().toISOString().slice(0,10)}. Treat any date on or before today as past, not future. Do not flag a reference because of dates unless they are genuinely after today's date.
+You are reviewing a ${ref.ref_type} reference for ${candidateName} from referee ${ref.referee_name} (${ref.company_name ?? "no company"}). Assess suitability for childcare work. Return strict JSON only: {"verdict":"pass"|"flag"|"fail","summary":"1-2 sentence summary","concerns":["..."],"strengths":["..."]}. Reference data: ${JSON.stringify(responseContext)}`;
 
         const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
           method: "POST",
