@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { WorkflowPanel, type WorkflowStateData, type WorkflowActivityData, type ActionOwner, type DerivedWorkflowState } from "@/components/workflow-panel";
 import { getResubmittedDocumentTypes } from "@/lib/resubmitted-documents";
 import { getPaymentDetailsStatus } from "@/lib/payment-details";
+import { REFERENCE_REMINDER_CONFIRMATION, referenceReminderOutcome } from "@/lib/reference-reminder";
 
 export const Route = createFileRoute("/_authenticated/compliance/$id")({
   head: () => brandHead("Candidate Compliance"),
@@ -2144,6 +2145,7 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [sendingId, setSendingId] = useState<string | null>(null);
+  const [remindingId, setRemindingId] = useState<string | null>(null);
 
   const set = (k: keyof AddRefereeForm, v: string | boolean) =>
     setForm(prev => ({ ...prev, [k]: v }));
@@ -2229,6 +2231,26 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
       toast.error("Failed: " + (e instanceof Error ? e.message : String(e)));
     } finally {
       setSendingId(null);
+    }
+  };
+
+  const sendReminder = async (ref: ReferenceRecord) => {
+    if (!window.confirm(REFERENCE_REMINDER_CONFIRMATION)) return;
+    setRemindingId(ref.id);
+    try {
+      try {
+        const { data, error } = await supabase.functions.invoke("send-reference-chaser", {
+          body: { reference_id: ref.id },
+        });
+        const outcome = referenceReminderOutcome(data, error);
+        if (outcome.success) toast.success(outcome.message);
+        else toast.error(outcome.message);
+      } catch (e: unknown) {
+        toast.error(referenceReminderOutcome(null, e).message);
+      }
+      await onRefresh();
+    } finally {
+      setRemindingId(null);
     }
   };
 
@@ -2450,6 +2472,16 @@ function ReferencesTracker({ candidateId, references, onRefresh }: {
                         className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg border border-gray-300 bg-white text-gray-700 text-xs font-medium hover:bg-gray-50 disabled:opacity-50 transition-colors">
                         <Mail className="h-3 w-3" />
                         {sendingId === ref.id ? "Sending…" : isPending ? "Send" : "Resend"}
+                      </button>
+                    )}
+
+                    {ref.status === "requested" && (
+                      <button
+                        onClick={() => sendReminder(ref)}
+                        disabled={remindingId === ref.id}
+                        className="inline-flex items-center gap-1.5 h-7 px-3 rounded-lg border border-gray-300 bg-white text-gray-700 text-xs font-medium hover:bg-gray-50 disabled:opacity-50 transition-colors">
+                        <Mail className="h-3 w-3" />
+                        {remindingId === ref.id ? "Sending…" : "Send reminder now"}
                       </button>
                     )}
 

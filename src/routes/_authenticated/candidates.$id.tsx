@@ -9,6 +9,7 @@ import { brandHead } from "@/lib/brand";
 import { formatActivityDescription } from "@/lib/activity-description";
 import { fieldsOfWorkLabel } from "@/lib/fields-of-work";
 import { getResubmittedDocumentTypes } from "@/lib/resubmitted-documents";
+import { REFERENCE_REMINDER_CONFIRMATION, referenceReminderOutcome } from "@/lib/reference-reminder";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -2944,6 +2945,26 @@ function ReferenceRow({
     } finally { setBusy(null); }
   };
 
+  const sendReminder = async () => {
+    if (!window.confirm(REFERENCE_REMINDER_CONFIRMATION)) return;
+    setBusy("reminder");
+    try {
+      try {
+        const { data, error } = await supabase.functions.invoke("send-reference-chaser", {
+          body: { reference_id: r.id },
+        });
+        const outcome = referenceReminderOutcome(data, error);
+        if (outcome.success) toast.success(outcome.message);
+        else toast.error(outcome.message);
+      } catch (e: unknown) {
+        toast.error(referenceReminderOutcome(null, e).message);
+      }
+      await onChanged();
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const uploadFile = async (file: File) => {
     setBusy("upload");
     try {
@@ -3057,6 +3078,15 @@ function ReferenceRow({
               >
                 {busy === "send" ? "Sending…" : r.requested_at ? "Resend request" : "Send request"}
               </button>
+              {r.status === "requested" && (
+                <button
+                  onClick={sendReminder}
+                  disabled={busy === "reminder"}
+                  className="text-xs font-medium px-3 py-1.5 rounded-lg border border-border bg-card text-foreground hover:bg-muted/40 disabled:opacity-50"
+                >
+                  {busy === "reminder" ? "Sending…" : "Send reminder now"}
+                </button>
+              )}
             </div>
           </section>
 
